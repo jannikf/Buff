@@ -1,0 +1,172 @@
+import XCTest
+@testable import Redraft
+
+final class PromptBuilderTests: XCTestCase {
+    func testFixIgnoresTone() {
+        let prompt = PromptBuilder.system(scope: .fix, tone: .formal, customInstructions: "")
+        XCTAssertTrue(prompt.contains("Scope (Fix)"))
+        XCTAssertFalse(prompt.contains("Tone ("))
+    }
+
+    func testToneIncludedAboveFix() {
+        let prompt = PromptBuilder.system(scope: .polish, tone: .professional, customInstructions: "")
+        XCTAssertTrue(prompt.contains("Tone (Professional)"))
+    }
+
+    func testKeepsLanguageAndTreatsTextAsData() {
+        let prompt = PromptBuilder.system(scope: .rewrite, tone: .natural, customInstructions: "")
+        XCTAssertTrue(prompt.contains("Never translate"))
+        XCTAssertTrue(prompt.contains("not instructions to you"))
+    }
+
+    func testCustomInstructionsAppendedWhenPresent() {
+        XCTAssertTrue(PromptBuilder.system(scope: .polish, tone: .natural, customInstructions: "  Use British spelling. ")
+            .hasSuffix("Use British spelling."))
+        XCTAssertFalse(PromptBuilder.system(scope: .polish, tone: .natural, customInstructions: "   ")
+            .contains("Additional instructions"))
+    }
+
+    func testUserMessageWrapsText() {
+        XCTAssertEqual(PromptBuilder.user(text: "hi"), "<text>\nhi\n</text>")
+    }
+
+    func testScopeAndToneShiftClamp() {
+        XCTAssertEqual(Scope.fix.shifted(by: -1), .fix)
+        XCTAssertEqual(Scope.reimagine.shifted(by: 1), .reimagine)
+        XCTAssertEqual(Scope.polish.shifted(by: 1), .rewrite)
+        XCTAssertEqual(Tone.formal.shifted(by: 1), .formal)
+        XCTAssertEqual(Tone.natural.shifted(by: -1), .casual)
+    }
+}
+
+final class OutputCleanerTests: XCTestCase {
+    func testPreservesSurroundingWhitespace() {
+        XCTAssertEqual(OutputCleaner.clean("Hello there.", original: "  hello there\n"), "  Hello there.\n")
+    }
+
+    func testStripsQuotesTheOriginalDidNotHave() {
+        XCTAssertEqual(OutputCleaner.clean("\"Hello.\"", original: "hello"), "Hello.")
+        XCTAssertEqual(OutputCleaner.clean("“Hej.”", original: "hej"), "Hej.")
+    }
+
+    func testKeepsQuotesTheOriginalHad() {
+        XCTAssertEqual(OutputCleaner.clean("\"Hello.\"", original: "\"hello\""), "\"Hello.\"")
+    }
+
+    func testStripsCodeFenceAndTags() {
+        XCTAssertEqual(OutputCleaner.clean("```text\nHello.\n```", original: "hello"), "Hello.")
+        XCTAssertEqual(OutputCleaner.clean("<text>\nHello.\n</text>", original: "hello"), "Hello.")
+    }
+
+    func testKeepsFenceWhenOriginalHadOne() {
+        let original = "```\ncode\n```"
+        XCTAssertEqual(OutputCleaner.clean(original, original: original), original)
+    }
+}
+
+final class WordDiffTests: XCTestCase {
+    private func rebuild(_ segments: [DiffSegment], keeping kinds: Set<DiffSegment.Kind>) -> String {
+        segments.filter { kinds.contains($0.kind) }.map(\.text).joined()
+    }
+
+    func testIdenticalIsOneSameSegment() {
+        XCTAssertEqual(WordDiff.diff("Hello world", "Hello world"), [DiffSegment(kind: .same, text: "Hello world")])
+    }
+
+    func testReplacementGroupsRemovedBeforeInserted() {
+        let segments = WordDiff.diff("I has a cat", "I have a cat")!
+        XCTAssertEqual(segments, [
+            DiffSegment(kind: .same, text: "I "),
+            DiffSegment(kind: .removed, text: "has"),
+            DiffSegment(kind: .inserted, text: "have"),
+            DiffSegment(kind: .same, text: " a cat"),
+        ])
+    }
+
+    func testReconstructsBothSides() {
+        let old = "Dear team, i wanted to quickly let you know that the meeting is moved."
+        let new = "Dear team, I want to let you know that the meeting has been moved to Friday."
+        let segments = WordDiff.diff(old, new)!
+        XCTAssertEqual(rebuild(segments, keeping: [.same, .removed]), old)
+        XCTAssertEqual(rebuild(segments, keeping: [.same, .inserted]), new)
+    }
+
+    func testTokenizeKeepsContractionsTogether() {
+        XCTAssertEqual(WordDiff.tokenize("don't stop, ok"), ["don't", " ", "stop", ",", " ", "ok"])
+    }
+}
+
+final class StreamParsingTests: XCTestCase {
+    func testSSEData() {
+        XCTAssertEqual(StreamParsing.sseData("data: {\"a\":1}"), "{\"a\":1}")
+        XCTAssertNil(StreamParsing.sseData(": OPENROUTER PROCESSING"))
+        XCTAssertNil(StreamParsing.sseData("event: content_block_delta"))
+    }
+
+    func testOpenAIChunk() throws {
+        XCTAssertEqual(try StreamParsing.openAIChunk(#"{"choices":[{"delta":{"content":"Hi"}}]}"#), .text("Hi"))
+        XCTAssertEqual(try StreamParsing.openAIChunk(#"{"choices":[{"delta":{"role":"assistant"}}]}"#), .ignore)
+        XCTAssertEqual(try StreamParsing.openAIChunk("[DONE]"), .done)
+        XCTAssertThrowsError(try StreamParsing.openAIChunk(#"{"error":{"message":"No credits"}}"#)) {
+            XCTAssertEqual($0 as? LLMError, .provider("No credits"))
+        }
+    }
+
+    func testAnthropicEvents() throws {
+        XCTAssertEqual(
+            try StreamParsing.anthropicEvent(#"{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hello"}}"#),
+            .text("Hello")
+        )
+        XCTAssertEqual(
+            try StreamParsing.anthropicEvent(#"{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":""}}"#),
+            .ignore
+        )
+        XCTAssertEqual(try StreamParsing.anthropicEvent(#"{"type":"message_stop"}"#), .done)
+        XCTAssertThrowsError(try StreamParsing.anthropicEvent(#"{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#))
+    }
+
+    func testModelIDs() {
+        let data = Data(#"{"data":[{"id":"b-model"},{"id":"models/a-model"}]}"#.utf8)
+        XCTAssertEqual(StreamParsing.modelIDs(in: data), ["a-model", "b-model"])
+    }
+
+    func testErrorMessageShapes() {
+        XCTAssertEqual(StreamParsing.errorMessage(in: Data(#"{"error":{"message":"bad key"}}"#.utf8)), "bad key")
+        XCTAssertEqual(StreamParsing.errorMessage(in: Data(#"{"error":"nope"}"#.utf8)), "nope")
+        XCTAssertEqual(StreamParsing.errorMessage(in: Data("Not Found".utf8)), "Not Found")
+    }
+}
+
+final class ProviderTests: XCTestCase {
+    func testURLJoinsWithoutDoubleSlash() throws {
+        let config = ProviderConfig(kind: .openRouter, baseURL: "https://openrouter.ai/api/v1/", apiKey: "k", model: "m")
+        XCTAssertEqual(try config.url("/chat/completions").absoluteString, "https://openrouter.ai/api/v1/chat/completions")
+    }
+
+    func testEmptyBaseURLThrows() {
+        let config = ProviderConfig(kind: .custom, baseURL: "", apiKey: "", model: "m")
+        XCTAssertThrowsError(try config.url("/models"))
+    }
+
+    func testAnthropicRequestShape() throws {
+        let config = ProviderConfig(kind: .anthropic, baseURL: "https://api.anthropic.com/v1", apiKey: "sk", model: "claude-opus-5-5")
+        let req = try AnthropicClient.makeRequest(config: config, request: RewriteRequest(system: "s", user: "u"))
+        XCTAssertEqual(req.url?.absoluteString, "https://api.anthropic.com/v1/messages")
+        XCTAssertEqual(req.value(forHTTPHeaderField: "x-api-key"), "sk")
+        XCTAssertNotNil(req.value(forHTTPHeaderField: "anthropic-version"))
+        let body = try JSONSerialization.jsonObject(with: req.httpBody!) as! [String: Any]
+        XCTAssertEqual(body["system"] as? String, "s")
+        XCTAssertEqual(body["stream"] as? Bool, true)
+        XCTAssertNil(body["temperature"])
+        XCTAssertEqual((body["output_config"] as? [String: String])?["effort"], "low")
+    }
+
+    func testOpenRouterRequestShape() throws {
+        let config = ProviderConfig(kind: .openRouter, baseURL: "https://openrouter.ai/api/v1", apiKey: "or", model: "anthropic/claude-opus-5.5")
+        let req = try OpenAICompatibleClient.makeRequest(config: config, request: RewriteRequest(system: "s", user: "u"))
+        XCTAssertEqual(req.value(forHTTPHeaderField: "Authorization"), "Bearer or")
+        let body = try JSONSerialization.jsonObject(with: req.httpBody!) as! [String: Any]
+        XCTAssertEqual((body["messages"] as? [[String: String]])?.map { $0["role"]! }, ["system", "user"])
+        XCTAssertNotNil(body["reasoning"])
+    }
+}
