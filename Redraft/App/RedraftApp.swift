@@ -26,8 +26,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings.onPresetsChanged = { Hotkeys.registerAll() }
         Hotkeys.registerAll()
 
-        if CommandLine.arguments.contains("--settings") {
-            SettingsWindowController.shared.show(tab: .provider)
+        if let i = CommandLine.arguments.firstIndex(of: "--settings") {
+            let name = CommandLine.arguments.dropFirst(i + 1).first ?? "provider"
+            let tabs: [String: SettingsTab] = ["general": .general, "provider": .provider, "style": .style, "presets": .presets]
+            SettingsWindowController.shared.show(tab: tabs[name] ?? .provider)
             return
         }
         if CommandLine.arguments.contains("--demo-panel") {

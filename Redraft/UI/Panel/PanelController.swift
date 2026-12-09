@@ -18,6 +18,8 @@ final class PanelController: NSObject, NSWindowDelegate {
     private var panel: RewritePanel?
     private var session: RewriteSession?
     private var keyMonitor: Any?
+    private var outsideClickMonitor: Any?
+    private var appSwitchObserver: NSObjectProtocol?
 
     var isVisible: Bool { panel?.isVisible ?? false }
 
@@ -55,12 +57,17 @@ final class PanelController: NSObject, NSWindowDelegate {
         // when macOS declines to switch apps, and the source app keeps its selection and focus.
         panel.makeKeyAndOrderFront(nil)
         installKeyMonitor()
+        installDismissTriggers()
     }
 
     func close(_ reason: String = "unspecified", file: String = #fileID, line: Int = #line) {
         if panel != nil { panelLog.notice("close: \(reason, privacy: .public) (\(file, privacy: .public):\(line))") }
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
+        if let outsideClickMonitor { NSEvent.removeMonitor(outsideClickMonitor) }
+        outsideClickMonitor = nil
+        if let appSwitchObserver { NSWorkspace.shared.notificationCenter.removeObserver(appSwitchObserver) }
+        appSwitchObserver = nil
         session?.cancel()
         session = nil
         panel?.delegate = nil
@@ -68,10 +75,23 @@ final class PanelController: NSObject, NSWindowDelegate {
         panel = nil
     }
 
-    /// Clicking anywhere outside the panel dismisses it, like Spotlight.
-    func windowDidResignKey(_ notification: Notification) {
-        guard let panel, notification.object as? NSWindow === panel else { return }
-        close("clicked outside (panel resigned key)")
+    /// Dismiss like Spotlight: on a click in another app, or when the user switches apps.
+    /// (Deliberately not on "resigned key": focus can flicker without the user doing anything.)
+    private func installDismissTriggers() {
+        // Global monitors only see events for other apps, so clicks inside our panel never arrive here.
+        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { _ in
+            Task { @MainActor in PanelController.shared.close("clicked outside") }
+        }
+        let sourcePID = session?.sourceApp?.processIdentifier
+        appSwitchObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            let pid = app?.processIdentifier
+            // Ignore the source app (we re-activate it ourselves) and Redraft itself.
+            guard pid != sourcePID, pid != NSRunningApplication.current.processIdentifier else { return }
+            Task { @MainActor in PanelController.shared.close("switched to another app") }
+        }
     }
 
     func windowWillClose(_ notification: Notification) {
