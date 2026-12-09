@@ -41,20 +41,43 @@ final class RedraftController {
         }
     }
 
-    /// Opens the panel on fixed sample text, skipping selection capture. For development and design work:
-    /// `open Redraft.app --args --demo-panel`
-    func showDemo() {
+    /// Opens the panel on sample text, skipping selection capture. For development and design work:
+    /// `open Redraft.app --args --demo-panel [default|short|long|fix|rewrite|empty|error] [--dark]`
+    func showDemo(_ variant: String) {
+        typealias Demo = (text: String, scope: Scope, tone: Tone, diff: Bool, preset: String?)
+        let demos: [String: Demo] = [
+            "default": ("hej allesammen, jeg ville bare lige sige at mødet er rykket til fredag kl 10 , husk at tage jeres noter med",
+                        .polish, .natural, false, "Demo"),
+            "short": ("sounds good see u at 3", .polish, .casual, false, nil),
+            "long": ("hi anna thanks for the draft contract, ive read it and mostly its fine but theres a few things, the notice "
+                     + "period says 30 days in one place and 60 in another, also the price adjustment thing has no cap which "
+                     + "worries me a bit, and the data processing part points to an appendix that wasnt attached. can you send a "
+                     + "new version by thursday, happy to jump on a call if easier. best jonas\n\n\n\n",
+                     .reimagine, .professional, false, nil),
+            "fix": ("hi all, just a quick note that the the meeting have moved to friday at 10. please bring you're notes",
+                    .fix, .natural, true, "Quick fix"),
+            "rewrite": ("hey so i looked at the numbers again and i think we should probably push the launch back a week or so, "
+                        + "because the onboarding flow still isn't really ready and support is going to get slammed if we ship it like this.",
+                        .rewrite, .professional, true, nil),
+            "empty": ("", .polish, .natural, false, nil),
+            "error": ("this text will fail on purpose", .polish, .professional, false, nil),
+        ]
+        let demo = demos[variant] ?? demos["default"]!
         let session = RewriteSession(
-            original: "hej allesammen, jeg ville bare lige sige at mødet er rykket til fredag kl 10 , husk at tage jeres noter med",
+            original: demo.text,
             sourceApp: nil,
-            scope: settings.defaultScope,
-            tone: settings.defaultTone,
-            presetName: "Demo",
-            showDiff: settings.showDiffByDefault,
+            scope: demo.scope,
+            tone: demo.tone,
+            presetName: demo.preset,
+            showDiff: demo.diff,
             settings: settings
         )
         PanelController.shared.show(session)
-        session.start()
+        if variant == "error" {
+            session.showFailureForDemo("Your account may be out of credits (HTTP 402).")
+        } else {
+            session.start()
+        }
     }
 
     func accept(_ session: RewriteSession) {

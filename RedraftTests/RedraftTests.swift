@@ -205,3 +205,25 @@ final class ModelCatalogTests: XCTestCase {
         XCTAssertEqual(PriceFormat.perMillion(0), "Free")
     }
 }
+
+final class DiffStatsTests: XCTestCase {
+    func testCountsEditLocationsNotTokens() {
+        let original = "hi all, the meeting have moved to friday"
+        let output = "Hi all, the meeting has moved to Friday."
+        let stats = DiffStats(segments: WordDiff.diff(original, output), original: original)
+        XCTAssertEqual(stats.changeCount, 3) // hi→Hi, have→has, friday→"Friday."
+        XCTAssertFalse(stats.isMostlyRewritten)
+    }
+
+    func testDetectsMostlyRewritten() {
+        let original = "hey so i looked at the numbers again and i think we should push the launch"
+        let output = "After reviewing the figures, I recommend delaying the launch."
+        XCTAssertTrue(DiffStats(segments: WordDiff.diff(original, output), original: original).isMostlyRewritten)
+    }
+
+    func testIdenticalHasNoChanges() {
+        let stats = DiffStats(segments: WordDiff.diff("Same text.", "Same text."), original: "Same text.")
+        XCTAssertEqual(stats.changeCount, 0)
+        XCTAssertEqual(stats.keptRatio, 1)
+    }
+}

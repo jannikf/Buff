@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Carbon.HIToolbox
 import OSLog
 import SwiftUI
@@ -27,38 +28,63 @@ final class PanelController: NSObject, NSWindowDelegate {
         close("replaced by new session")
         self.session = session
 
+        let size = Self.size(for: session)
         let panel = RewritePanel(
-            contentRect: NSRect(x: 0, y: 0, width: Theme.panelSize.width, height: Theme.panelSize.height),
-            styleMask: [.titled, .resizable, .fullSizeContentView, .nonactivatingPanel],
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
-        panel.titleVisibility = .hidden
-        panel.titlebarAppearsTransparent = true
+        // Borderless and transparent: the SwiftUI view draws the rounded panel, the window draws the shadow.
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
         panel.isMovableByWindowBackground = true
         panel.level = .floating
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.minSize = NSSize(width: 420, height: 240)
         panel.becomesKeyOnlyIfNeeded = false
-        for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-            panel.standardWindowButton(button)?.isHidden = true
-        }
         panel.delegate = self
         let hosting = NSHostingView(rootView: RewriteView(session: session))
-        hosting.sizingOptions = [.minSize] // keep our frame; don't shrink to SwiftUI's ideal size
+        hosting.sizingOptions = [] // keep our frame; don't resize to SwiftUI's ideal size
         panel.contentView = hosting
-        panel.setContentSize(Theme.panelSize)
+        panel.setContentSize(size)
         panel.setFrameOrigin(origin(for: panel.frame.size))
 
         self.panel = panel
         // Non-activating: the panel takes keyboard focus without activating Redraft, so it works even
         // when macOS declines to switch apps, and the source app keeps its selection and focus.
+        panel.alphaValue = 0
         panel.makeKeyAndOrderFront(nil)
+        panel.invalidateShadow()
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.12
+            panel.animator().alphaValue = 1
+        }
         installKeyMonitor()
         installDismissTriggers()
+        // An error card needs more room than the compact one-liner layout.
+        // @Published emits before the value changes, so resize on the next turn of the run loop.
+        phaseObserver = session.$phase.receive(on: RunLoop.main).sink { [weak self] phase in
+            guard case .failed = phase, let panel = self?.panel, panel.frame.height < Theme.panelSizeError.height else { return }
+            var frame = panel.frame
+            let grow = Theme.panelSizeError.height - frame.height
+            frame.origin.y -= grow
+            frame.size.height += grow
+            panel.setFrame(frame, display: true, animate: true)
+        }
     }
+
+    /// Message states are small and centred; one-liners get the compact layout; long text gets more room.
+    static func size(for session: RewriteSession) -> CGSize {
+        if !session.hasSelection || !session.isConfigured { return Theme.panelSizeMessage }
+        if session.isShortText { return Theme.panelSizeCompact }
+        if session.isLongText { return Theme.panelSizeLong }
+        return Theme.panelSize
+    }
+
+    private var phaseObserver: AnyCancellable?
 
     func close(_ reason: String = "unspecified", file: String = #fileID, line: Int = #line) {
         if panel != nil { panelLog.notice("close: \(reason, privacy: .public) (\(file, privacy: .public):\(line))") }
@@ -70,6 +96,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         appSwitchObserver = nil
         session?.cancel()
         session = nil
+        phaseObserver = nil
         panel?.delegate = nil
         panel?.orderOut(nil)
         panel = nil

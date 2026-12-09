@@ -32,8 +32,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             SettingsWindowController.shared.show(tab: tabs[name] ?? .provider)
             return
         }
-        if CommandLine.arguments.contains("--demo-panel") {
-            RedraftController.shared.showDemo()
+        if CommandLine.arguments.contains("--dark") { NSApp.appearance = NSAppearance(named: .darkAqua) }
+        if let i = CommandLine.arguments.firstIndex(of: "--demo-panel") {
+            let next = CommandLine.arguments.dropFirst(i + 1).first
+            RedraftController.shared.showDemo(next.map { $0.hasPrefix("-") ? "default" : $0 } ?? "default")
             return
         }
 

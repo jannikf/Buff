@@ -9,6 +9,8 @@ final class RewriteSession: ObservableObject {
         case streaming
         case done
         case failed(String)
+        case noSelection
+        case notConfigured(String)
     }
 
     let original: String
@@ -42,12 +44,46 @@ final class RewriteSession: ObservableObject {
 
     var modelName: String { settings.model(for: settings.provider) }
 
+    /// "anthropic/claude-sonnet-5.5" → "sonnet-5.5".
+    var shortModelName: String {
+        var name = modelName.split(separator: "/").last.map(String.init) ?? modelName
+        if name.hasPrefix("claude-") { name.removeFirst(7) }
+        return name
+    }
+
+    var isConfigured: Bool { settings.configurationProblem == nil }
+
+    var providerName: String { settings.provider.displayName }
+
+    /// The shortcut that opened the panel, for the "no selection" hint.
+    var shortcutKeys: [String] { ["⌃", "⌥", "⇧", "⌘", "A"] }
+
+    var originalWordCount: Int { DiffStats.wordCount(original) }
+
+    /// One-liners get the compact panel.
+    var isShortText: Bool { original.count <= 90 && !original.contains("\n") }
+    var isLongText: Bool { original.count > 500 || original.filter { $0 == "\n" }.count > 3 }
+
+    /// Diff against the original once a result is in.
+    var stats: DiffStats? {
+        guard phase == .done, !output.isEmpty else { return nil }
+        if let cachedStats, cachedStats.output == output { return cachedStats.stats }
+        let segments = WordDiff.diff(original, output)
+        let stats = DiffStats(segments: segments, original: original)
+        cachedStats = (output, stats)
+        return stats
+    }
+    private var cachedStats: (output: String, stats: DiffStats)?
+
     /// The text that Enter will paste; nil until a rewrite has finished.
     var finalText: String? { phase == .done && !output.isEmpty ? output : nil }
 
     var hasSelection: Bool { !original.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     func start() { run(debounce: false) }
+
+    /// Shows the error state without a request, for `--demo-panel error`.
+    func showFailureForDemo(_ message: String) { phase = .failed(message) }
 
     func regenerate() {
         cache[cacheKey] = nil
@@ -64,11 +100,11 @@ final class RewriteSession: ObservableObject {
     private func run(debounce: Bool) {
         task?.cancel()
         guard hasSelection else {
-            phase = .failed("No text selected. Select some text and press the shortcut again.")
+            phase = .noSelection
             return
         }
         if let problem = settings.configurationProblem {
-            phase = .failed(problem)
+            phase = .notConfigured(problem)
             return
         }
         if let cached = cache[cacheKey] {

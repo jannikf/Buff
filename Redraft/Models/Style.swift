@@ -20,7 +20,7 @@ enum Scope: Int, CaseIterable, Codable, Identifiable, Sendable {
 
     var summary: String {
         switch self {
-        case .fix: "Spelling, grammar and punctuation only. Your words stay."
+        case .fix: "Spelling, grammar and punctuation only. Your words and tone stay."
         case .polish: "Also smooths awkward phrasing and word choice. Same structure."
         case .rewrite: "Restructures sentences for clarity and flow. Same meaning."
         case .reimagine: "Free rewrite. May tighten and reorganise substantially."
@@ -57,8 +57,8 @@ enum Tone: Int, CaseIterable, Codable, Identifiable, Sendable {
     var summary: String {
         switch self {
         case .casual: "Relaxed and friendly."
-        case .natural: "Keeps your current tone."
-        case .professional: "Clear and confident, for work."
+        case .natural: "Keeps your tone."
+        case .professional: "Clear and confident."
         case .formal: "Polished, for official correspondence."
         }
     }
