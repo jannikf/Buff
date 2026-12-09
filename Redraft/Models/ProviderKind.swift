@@ -48,9 +48,9 @@ enum ProviderKind: String, CaseIterable, Codable, Identifiable, Sendable {
 
     var defaultModel: String {
         switch self {
-        case .openRouter: "anthropic/claude-opus-5.5"
+        case .openRouter: "anthropic/claude-sonnet-5.5"
         case .openAI: "gpt-chat-latest"
-        case .anthropic: "claude-opus-5-5"
+        case .anthropic: "claude-sonnet-5-5"
         case .gemini: "gemini-3.8-flash"
         case .ollama: "llama3.2"
         case .lmStudio: ""

@@ -26,6 +26,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings.onPresetsChanged = { Hotkeys.registerAll() }
         Hotkeys.registerAll()
 
+        if CommandLine.arguments.contains("--settings") {
+            SettingsWindowController.shared.show(tab: .provider)
+            return
+        }
+        if CommandLine.arguments.contains("--demo-panel") {
+            RedraftController.shared.showDemo()
+            return
+        }
+
         if !Permissions.isTrusted {
             SettingsWindowController.shared.show(tab: .general)
         } else if settings.configurationProblem != nil {

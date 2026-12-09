@@ -1,6 +1,9 @@
 import AppKit
 import Carbon.HIToolbox
+import OSLog
 import SwiftUI
+
+let panelLog = Logger(subsystem: "dev.redraft.Redraft", category: "panel")
 
 final class RewritePanel: NSPanel {
     override var canBecomeKey: Bool { true }
@@ -19,12 +22,12 @@ final class PanelController: NSObject, NSWindowDelegate {
     var isVisible: Bool { panel?.isVisible ?? false }
 
     func show(_ session: RewriteSession) {
-        close()
+        close("replaced by new session")
         self.session = session
 
         let panel = RewritePanel(
             contentRect: NSRect(x: 0, y: 0, width: Theme.panelSize.width, height: Theme.panelSize.height),
-            styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
+            styleMask: [.titled, .resizable, .fullSizeContentView, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
@@ -36,19 +39,26 @@ final class PanelController: NSObject, NSWindowDelegate {
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.minSize = NSSize(width: 420, height: 240)
-        panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
-        panel.standardWindowButton(.zoomButton)?.isHidden = true
+        panel.becomesKeyOnlyIfNeeded = false
+        for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            panel.standardWindowButton(button)?.isHidden = true
+        }
         panel.delegate = self
-        panel.contentView = NSHostingView(rootView: RewriteView(session: session))
+        let hosting = NSHostingView(rootView: RewriteView(session: session))
+        hosting.sizingOptions = [.minSize] // keep our frame; don't shrink to SwiftUI's ideal size
+        panel.contentView = hosting
+        panel.setContentSize(Theme.panelSize)
         panel.setFrameOrigin(origin(for: panel.frame.size))
 
         self.panel = panel
-        NSApp.activate()
+        // Non-activating: the panel takes keyboard focus without activating Redraft, so it works even
+        // when macOS declines to switch apps, and the source app keeps its selection and focus.
         panel.makeKeyAndOrderFront(nil)
         installKeyMonitor()
     }
 
-    func close() {
+    func close(_ reason: String = "unspecified", file: String = #fileID, line: Int = #line) {
+        if panel != nil { panelLog.notice("close: \(reason, privacy: .public) (\(file, privacy: .public):\(line))") }
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
         session?.cancel()
@@ -58,18 +68,14 @@ final class PanelController: NSObject, NSWindowDelegate {
         panel = nil
     }
 
-    override init() {
-        super.init()
-        // Clicking into another app dismisses the panel, like Spotlight.
-        NotificationCenter.default.addObserver(
-            forName: NSApplication.didResignActiveNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.close() }
-        }
+    /// Clicking anywhere outside the panel dismisses it, like Spotlight.
+    func windowDidResignKey(_ notification: Notification) {
+        guard let panel, notification.object as? NSWindow === panel else { return }
+        close("clicked outside (panel resigned key)")
     }
 
     func windowWillClose(_ notification: Notification) {
-        if let session { RedraftController.shared.dismiss(session) }
+        if let session { RedraftController.shared.dismiss(session, reason: "window closed") }
     }
 
     /// Near the mouse, clamped to the visible frame of the screen it's on.
@@ -106,7 +112,7 @@ final class PanelController: NSObject, NSWindowDelegate {
             RedraftController.shared.accept(session)
             return true
         case kVK_Escape:
-            RedraftController.shared.dismiss(session)
+            RedraftController.shared.dismiss(session, reason: "escape")
             return true
         case kVK_LeftArrow where plain:
             session.scope = session.scope.shifted(by: -1)
@@ -136,7 +142,7 @@ final class PanelController: NSObject, NSWindowDelegate {
             session.showDiff.toggle()
             return true
         case kVK_ANSI_Comma where command:
-            RedraftController.shared.dismiss(session)
+            RedraftController.shared.dismiss(session, reason: "open settings")
             SettingsWindowController.shared.show()
             return true
         default:

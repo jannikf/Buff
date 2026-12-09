@@ -74,6 +74,32 @@ enum StreamParsing {
             .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
     }
 
+    /// OpenRouter `/models`: text-output, streamable models with prices converted to USD per million tokens.
+    static func modelInfos(in data: Data) -> [ModelInfo] {
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let list = json["data"] as? [[String: Any]] else { return [] }
+        return list.compactMap { entry -> ModelInfo? in
+            guard let id = entry["id"] as? String, !id.hasSuffix(":batch") else { return nil }
+            if let arch = entry["architecture"] as? [String: Any],
+               let outputs = arch["output_modalities"] as? [String], outputs != ["text"] { return nil }
+            let pricing = entry["pricing"] as? [String: Any]
+            func perMillion(_ key: String) -> Double? {
+                guard let raw = pricing?[key] else { return nil }
+                let value = (raw as? String).flatMap(Double.init) ?? (raw as? Double)
+                guard let value, value >= 0 else { return nil } // OpenRouter uses -1 for variable pricing
+                return (value * 1_000_000 * 1_000).rounded() / 1_000
+            }
+            return ModelInfo(
+                id: id,
+                name: entry["name"] as? String,
+                inputPerMillion: perMillion("prompt"),
+                outputPerMillion: perMillion("completion"),
+                contextLength: entry["context_length"] as? Int
+            )
+        }
+        .sorted { $0.id.localizedCaseInsensitiveCompare($1.id) == .orderedAscending }
+    }
+
     private static func object(_ data: String) -> [String: Any]? {
         try? JSONSerialization.jsonObject(with: Data(data.utf8)) as? [String: Any]
     }

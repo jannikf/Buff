@@ -8,7 +8,7 @@ struct RewriteView: View {
         VStack(spacing: 0) {
             controls
                 .padding(.horizontal, Theme.contentPadding)
-                .padding(.top, 30) // clear the transparent title bar
+                .padding(.top, 14)
                 .padding(.bottom, 10)
 
             Divider()
@@ -78,13 +78,13 @@ struct RewriteView: View {
                 if session.hasSelection {
                     HStack {
                         Button("Try Again") { session.regenerate() }
-                        Button("Open Settings…") { SettingsWindowController.shared.show(tab: .provider) }
+                        Button("Open Settings…") { openSettings(.provider) }
                     }
                 } else {
-                    Button("Open Settings…") { SettingsWindowController.shared.show() }
+                    Button("Open Settings…") { openSettings(.general) }
                 }
             }
-        case .idle, .streaming where session.output.isEmpty:
+        case _ where session.phase == .idle || (session.phase == .streaming && session.output.isEmpty):
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
                 Text("Rewriting…").foregroundStyle(.secondary)
@@ -95,6 +95,11 @@ struct RewriteView: View {
                 .textSelection(.enabled)
                 .lineSpacing(3)
         }
+    }
+
+    private func openSettings(_ tab: SettingsTab) {
+        RedraftController.shared.dismiss(session, reason: "open settings")
+        SettingsWindowController.shared.show(tab: tab)
     }
 
     private var resultText: Text {

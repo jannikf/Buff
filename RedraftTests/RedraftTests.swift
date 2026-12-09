@@ -170,3 +170,38 @@ final class ProviderTests: XCTestCase {
         XCTAssertNotNil(body["reasoning"])
     }
 }
+
+final class ModelCatalogTests: XCTestCase {
+    func testParsesOpenRouterPricesAndSkipsNonTextAndBatch() {
+        let json = #"""
+        {"data":[
+          {"id":"anthropic/claude-sonnet-5.5","name":"Claude Sonnet 5.5","context_length":1000000,
+           "architecture":{"output_modalities":["text"]},"pricing":{"prompt":"0.000002","completion":"0.00001"}},
+          {"id":"anthropic/claude-sonnet-5.5:batch","architecture":{"output_modalities":["text"]},"pricing":{"prompt":"0.000001","completion":"0.000005"}},
+          {"id":"google/image-model","architecture":{"output_modalities":["image","text"]},"pricing":{"prompt":"0.000001","completion":"0.000001"}},
+          {"id":"openrouter/auto","architecture":{"output_modalities":["text"]},"pricing":{"prompt":"-1","completion":"-1"}}
+        ]}
+        """#
+        let models = StreamParsing.modelInfos(in: Data(json.utf8))
+        XCTAssertEqual(models.map(\.id), ["anthropic/claude-sonnet-5.5", "openrouter/auto"])
+        let sonnet = models[0]
+        XCTAssertEqual(sonnet.inputPerMillion, 2)
+        XCTAssertEqual(sonnet.outputPerMillion, 10)
+        XCTAssertEqual(sonnet.costPer1000Rewrites!, 3.2, accuracy: 0.0001)
+        XCTAssertNil(models[1].inputPerMillion)
+    }
+
+    func testMapsProviderIDsToOpenRouter() {
+        XCTAssertEqual(ModelCatalog.openRouterID(for: "claude-sonnet-5-5", provider: .anthropic), "anthropic/claude-sonnet-5.5")
+        XCTAssertEqual(ModelCatalog.openRouterID(for: "claude-opus-5", provider: .anthropic), "anthropic/claude-opus-5")
+        XCTAssertEqual(ModelCatalog.openRouterID(for: "gemini-3.8-flash", provider: .gemini), "google/gemini-3.8-flash")
+        XCTAssertNil(ModelCatalog.openRouterID(for: "llama3.2", provider: .ollama))
+    }
+
+    func testPriceFormatting() {
+        XCTAssertEqual(PriceFormat.per1000(0.004), "<$0.01")
+        XCTAssertEqual(PriceFormat.per1000(3.2), "$3.20")
+        XCTAssertEqual(PriceFormat.perMillion(nil), "–")
+        XCTAssertEqual(PriceFormat.perMillion(0), "Free")
+    }
+}

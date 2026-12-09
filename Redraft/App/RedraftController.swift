@@ -21,7 +21,7 @@ final class RedraftController {
                 return
             }
 
-            PanelController.shared.close()
+            PanelController.shared.close("new trigger")
             let front = NSWorkspace.shared.frontmostApplication
             let source = front?.processIdentifier == NSRunningApplication.current.processIdentifier ? nil : front
             let selection = await TextCapture.selectedText() ?? ""
@@ -41,9 +41,25 @@ final class RedraftController {
         }
     }
 
+    /// Opens the panel on fixed sample text, skipping selection capture. For development and design work:
+    /// `open Redraft.app --args --demo-panel`
+    func showDemo() {
+        let session = RewriteSession(
+            original: "hej allesammen, jeg ville bare lige sige at mødet er rykket til fredag kl 10 , husk at tage jeres noter med",
+            sourceApp: nil,
+            scope: settings.defaultScope,
+            tone: settings.defaultTone,
+            presetName: "Demo",
+            showDiff: settings.showDiffByDefault,
+            settings: settings
+        )
+        PanelController.shared.show(session)
+        session.start()
+    }
+
     func accept(_ session: RewriteSession) {
         guard let text = session.finalText else { return }
-        PanelController.shared.close()
+        PanelController.shared.close("accept")
         let restore = settings.restoreClipboard
         Task { await TextCapture.paste(text, into: session.sourceApp, restoreClipboard: restore) }
     }
@@ -52,12 +68,12 @@ final class RedraftController {
         guard let text = session.finalText else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
-        dismiss(session)
+        dismiss(session, reason: "copy")
     }
 
-    func dismiss(_ session: RewriteSession) {
+    func dismiss(_ session: RewriteSession, reason: String) {
         session.cancel()
-        PanelController.shared.close()
+        PanelController.shared.close(reason)
         Task { await TextCapture.activate(session.sourceApp) }
     }
 }
