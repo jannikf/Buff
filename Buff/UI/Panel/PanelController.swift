@@ -4,7 +4,7 @@ import Carbon.HIToolbox
 import OSLog
 import SwiftUI
 
-let panelLog = Logger(subsystem: "dev.redraft.Redraft", category: "panel")
+let panelLog = Logger(subsystem: "dev.buff.Buff", category: "panel")
 
 final class RewritePanel: NSPanel {
     override var canBecomeKey: Bool { true }
@@ -53,7 +53,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         panel.setFrameOrigin(origin(for: panel.frame.size))
 
         self.panel = panel
-        // Non-activating: the panel takes keyboard focus without activating Redraft, so it works even
+        // Non-activating: the panel takes keyboard focus without activating Buff, so it works even
         // when macOS declines to switch apps, and the source app keeps its selection and focus.
         panel.alphaValue = 0
         panel.makeKeyAndOrderFront(nil)
@@ -115,14 +115,14 @@ final class PanelController: NSObject, NSWindowDelegate {
         ) { note in
             let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
             let pid = app?.processIdentifier
-            // Ignore the source app (we re-activate it ourselves) and Redraft itself.
+            // Ignore the source app (we re-activate it ourselves) and Buff itself.
             guard pid != sourcePID, pid != NSRunningApplication.current.processIdentifier else { return }
             Task { @MainActor in PanelController.shared.close("switched to another app") }
         }
     }
 
     func windowWillClose(_ notification: Notification) {
-        if let session { RedraftController.shared.dismiss(session, reason: "window closed") }
+        if let session { BuffController.shared.dismiss(session, reason: "window closed") }
     }
 
     /// Near the mouse, clamped to the visible frame of the screen it's on.
@@ -156,10 +156,10 @@ final class PanelController: NSObject, NSWindowDelegate {
 
         switch Int(event.keyCode) {
         case kVK_Return where plain, kVK_ANSI_KeypadEnter where plain:
-            RedraftController.shared.accept(session)
+            BuffController.shared.accept(session)
             return true
         case kVK_Escape:
-            RedraftController.shared.dismiss(session, reason: "escape")
+            BuffController.shared.dismiss(session, reason: "escape")
             return true
         case kVK_LeftArrow where plain:
             session.scope = session.scope.shifted(by: -1)
@@ -180,7 +180,7 @@ final class PanelController: NSObject, NSWindowDelegate {
             session.scope = scope
             return true
         case kVK_ANSI_C where command:
-            RedraftController.shared.copy(session)
+            BuffController.shared.copy(session)
             return true
         case kVK_ANSI_R where command:
             session.regenerate()
@@ -189,7 +189,7 @@ final class PanelController: NSObject, NSWindowDelegate {
             session.showDiff.toggle()
             return true
         case kVK_ANSI_Comma where command:
-            RedraftController.shared.dismiss(session, reason: "open settings")
+            BuffController.shared.dismiss(session, reason: "open settings")
             SettingsWindowController.shared.show()
             return true
         default:

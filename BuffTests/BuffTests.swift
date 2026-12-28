@@ -1,5 +1,5 @@
 import XCTest
-@testable import Redraft
+@testable import Buff
 
 final class PromptBuilderTests: XCTestCase {
     func testFixIgnoresTone() {

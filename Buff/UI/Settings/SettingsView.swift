@@ -38,7 +38,7 @@ private struct GeneralSettings: View {
     var body: some View {
         Form {
             Section {
-                KeyboardShortcuts.Recorder("Redraft selection:", name: .redraft)
+                KeyboardShortcuts.Recorder("Buff selection:", name: .buff)
                 Text("Uses your default style from the Style tab. Presets can have shortcuts of their own.")
                     .font(.caption).foregroundStyle(.secondary)
             } header: {
@@ -76,7 +76,7 @@ private struct GeneralSettings: View {
                         }
                     }
                 }
-                Text("Redraft needs Accessibility access to read your selection and paste the result back.")
+                Text("Buff needs Accessibility access to read your selection and paste the result back.")
                     .font(.caption).foregroundStyle(.secondary)
             } header: {
                 Text("Permissions")

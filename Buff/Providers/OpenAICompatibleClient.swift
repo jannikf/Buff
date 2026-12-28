@@ -49,6 +49,6 @@ private func applyHeaders(_ req: inout URLRequest, config: ProviderConfig) {
         req.setValue("Bearer \(config.apiKey)", forHTTPHeaderField: "Authorization")
     }
     if config.kind == .openRouter {
-        req.setValue("Redraft", forHTTPHeaderField: "X-Title")
+        req.setValue("Buff", forHTTPHeaderField: "X-Title")
     }
 }

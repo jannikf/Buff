@@ -1,6 +1,6 @@
-name: Redraft
+name: Buff
 options:
-  bundleIdPrefix: dev.redraft
+  bundleIdPrefix: dev.buff
   deploymentTarget:
     macOS: "14.0"
   createIntermediateGroups: true
@@ -22,18 +22,18 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
 
 targets:
-  Redraft:
+  Buff:
     type: application
     platform: macOS
     sources:
-      - path: Redraft
+      - path: Buff
     dependencies:
       - package: KeyboardShortcuts
     info:
-      path: Redraft/Info.plist
+      path: Buff/Info.plist
       properties:
-        CFBundleDisplayName: Redraft
-        CFBundleName: Redraft
+        CFBundleDisplayName: Buff
+        CFBundleName: Buff
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
@@ -41,30 +41,30 @@ targets:
         NSHumanReadableCopyright: ""
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.redraft.Redraft
-        PRODUCT_NAME: Redraft
+        PRODUCT_BUNDLE_IDENTIFIER: dev.buff.Buff
+        PRODUCT_NAME: Buff
 
-  RedraftTests:
+  BuffTests:
     type: bundle.unit-test
     platform: macOS
     sources:
-      - path: RedraftTests
+      - path: BuffTests
     dependencies:
-      - target: Redraft
+      - target: Buff
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.redraft.RedraftTests
+        PRODUCT_BUNDLE_IDENTIFIER: dev.buff.BuffTests
         GENERATE_INFOPLIST_FILE: YES
 
 schemes:
-  Redraft:
+  Buff:
     build:
       targets:
-        Redraft: all
-        RedraftTests: [test]
+        Buff: all
+        BuffTests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
-        - RedraftTests
+        - BuffTests

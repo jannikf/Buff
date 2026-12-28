@@ -251,7 +251,7 @@ struct RewriteView: View {
             if working {
                 HStack(spacing: 8) {
                     PulsingDots()
-                    Text("Rewriting…").foregroundStyle(.secondary)
+                    Text("Buffing…").foregroundStyle(.secondary)
                 }
             } else {
                 Text([session.presetName, session.shortModelName].compactMap { $0 }.joined(separator: " · "))
@@ -270,7 +270,7 @@ struct RewriteView: View {
                 KeyHint(key: "⌘C", label: compact ? nil : "Copy", dimmed: !ready)
                 KeyHint(key: "esc")
                 Button {
-                    RedraftController.shared.accept(session)
+                    BuffController.shared.accept(session)
                 } label: {
                     HStack(spacing: 6) {
                         Text("Paste")
@@ -326,7 +326,7 @@ struct RewriteView: View {
     }
 
     private func openSettings(_ tab: SettingsTab) {
-        RedraftController.shared.dismiss(session, reason: "open settings")
+        BuffController.shared.dismiss(session, reason: "open settings")
         SettingsWindowController.shared.show(tab: tab)
     }
 

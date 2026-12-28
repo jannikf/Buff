@@ -1,4 +1,4 @@
-APP      := Redraft
+APP      := Buff
 DERIVED  := build
 APP_PATH := $(DERIVED)/Build/Products/Debug/$(APP).app
 

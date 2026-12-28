@@ -197,7 +197,7 @@ struct SecondaryButtonStyle: ButtonStyle {
     }
 }
 
-/// Three pulsing accent dots for "Rewriting…".
+/// Three pulsing accent dots for "Buffing…".
 struct PulsingDots: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 15)) { context in

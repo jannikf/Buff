@@ -1,10 +1,10 @@
-# Redraft — Design Brief
+# Buff — Design Brief
 
 *Working name; it will change. Design for a name of 5–8 letters, and keep the brand easy to swap.*
 
 ## 1. What it is
 
-Redraft is a small macOS menu bar utility. You select text in any app, press a hotkey, and an AI rewrite of that text appears in a floating panel next to your cursor. Press **Enter** and the rewrite replaces your selection. Press **Esc** and nothing happens.
+Buff is a small macOS menu bar utility. You select text in any app, press a hotkey, and an AI rewrite of that text appears in a floating panel next to your cursor. Press **Enter** and the rewrite replaces your selection. Press **Esc** and nothing happens.
 
 The whole round trip should take a few seconds and feel like Spotlight: summoned, used, gone. Most people will use it dozens of times a day, in email, Slack, docs and forms, often in Danish and English.
 
@@ -58,13 +58,13 @@ The rewrite is controlled by two independent settings. They are the heart of the
 
 ### 4.1 Menu bar icon and menu
 
-- **Icon:** a monochrome template icon. Today it's the SF Symbol `pencil.line`. Consider a subtle "working" state while a rewrite runs.
+- **Icon:** a monochrome template icon. Today it's the SF Symbol `dumbbell.fill` as a placeholder. We'd love a simple flexed bicep (see 4.5) that still reads at 16 pt. Consider a subtle "working" state while a rewrite runs, such as the arm flexing.
 - **Menu items:**
-  - Redraft Selection (shows the global shortcut)
+  - Buff Selection (shows the global shortcut)
   - Presets ▸ (each preset, with its shortcut if it has one)
   - Grant Accessibility Access… (only when the permission is missing)
   - Settings… ⌘,
-  - Quit Redraft ⌘Q
+  - Quit Buff ⌘Q
 
 ### 4.2 The Rewrite panel (the main design challenge)
 
@@ -104,7 +104,7 @@ Keyboard shortcuts in the panel: **↩** paste · **esc** cancel · **← →** 
 A standard macOS settings window, about 640 × 640 pt. It is currently a grouped `Form`.
 
 **General**
-- **Shortcut:** the global hotkey recorder ("Redraft selection"), with a note that presets can have shortcuts of their own.
+- **Shortcut:** the global hotkey recorder ("Buff selection"), with a note that presets can have shortcuts of their own.
 - **Behaviour:**
   - Highlight changes by default (toggle)
   - Restore clipboard after pasting (toggle, on by default)
@@ -142,14 +142,16 @@ A standard macOS settings window, about 640 × 640 pt. It is currently a grouped
 ### 4.4 First run and onboarding (not designed yet; please propose)
 
 Today the Settings window simply opens on first launch. A short onboarding would help:
-1. Welcome: what Redraft does, in one sentence and one illustration.
-2. Grant Accessibility (it deep-links to System Settings, and Redraft detects when the user has granted it).
+1. Welcome: what Buff does, in one sentence and one illustration.
+2. Grant Accessibility (it deep-links to System Settings, and Buff detects when the user has granted it).
 3. Choose a provider and paste an API key, with Test Connection.
 4. Try it: a sample text field where the user presses the hotkey for the first time.
 
 ### 4.5 App icon
 
 Needed for the Settings window, onboarding and Finder. There is no icon today.
+
+**Brand idea:** the name is a pun. Buff polishes your text to a shine, and Buff also means muscular. The logo should lean into this with a flexed bicep 💪, maybe holding a pen, or a strong arm buffing a word to a sparkle. It should feel playful and a little cheeky, not like a gym app. The voice can join in lightly: the panel already says "Buffing…" while it works.
 
 ## 5. Constraints and notes for the designer
 

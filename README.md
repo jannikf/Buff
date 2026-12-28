@@ -1,4 +1,4 @@
-# Redraft (working name)
+# Buff (working name)
 
 Select text anywhere on macOS, press **Hyper + A** (⌃⌥⇧⌘A), review the AI rewrite in a floating panel, press **↩** to paste it back.
 
@@ -44,15 +44,15 @@ OpenRouter (default), OpenAI, Anthropic, Google Gemini, Ollama, LM Studio, or an
 ## Layout
 
 ```
-Redraft/
-  App/          entry point, menu bar, hotkeys, RedraftController (capture → panel → paste)
+Buff/
+  App/          entry point, menu bar, hotkeys, BuffController (capture → panel → paste)
   Models/       Scope, Tone, Preset, ProviderKind
   Settings/     AppSettings (UserDefaults), Keychain
   Providers/    LLMClient protocol, OpenAI-compatible + Anthropic streaming clients, SSE parsing
   Prompting/    PromptBuilder, OutputCleaner, WordDiff
   TextCapture/  selection reading (Accessibility, ⌘C fallback), paste-back, clipboard snapshot
   UI/           Theme tokens, Panel (RewriteView), Settings
-RedraftTests/   prompt, cleaner, diff, parsing and request-shape tests
+BuffTests/   prompt, cleaner, diff, parsing and request-shape tests
 ```
 
 All visual decisions live in `UI/` (`Theme.swift` holds the tokens), so a redesign doesn't touch logic.

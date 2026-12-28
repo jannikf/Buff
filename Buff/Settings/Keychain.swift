@@ -3,7 +3,7 @@ import Security
 
 /// Minimal generic-password wrapper. One item per provider.
 enum Keychain {
-    private static let service = "dev.redraft.Redraft.api-keys"
+    private static let service = "dev.buff.Buff.api-keys"
 
     static func read(_ account: String) -> String? {
         let query: [String: Any] = [
@@ -32,7 +32,7 @@ enum Keychain {
         if status == errSecItemNotFound {
             var add = match
             add[kSecValueData as String] = data
-            add[kSecAttrLabel as String] = "Redraft API key (\(account))"
+            add[kSecAttrLabel as String] = "Buff API key (\(account))"
             return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
         }
         return status == errSecSuccess

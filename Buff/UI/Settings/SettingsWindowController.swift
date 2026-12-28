@@ -25,7 +25,7 @@ final class SettingsWindowController {
                 .environmentObject(AppSettings.shared)
                 .environmentObject(navigation)
             let window = NSWindow(contentViewController: NSHostingController(rootView: root))
-            window.title = "Redraft Settings"
+            window.title = "Buff Settings"
             window.styleMask = [.titled, .closable, .miniaturizable]
             window.isReleasedWhenClosed = false
             window.center()

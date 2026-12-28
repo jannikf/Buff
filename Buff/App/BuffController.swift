@@ -2,8 +2,8 @@ import AppKit
 
 /// Orchestrates one round trip: capture selection → show panel → paste / copy / cancel.
 @MainActor
-final class RedraftController {
-    static let shared = RedraftController()
+final class BuffController {
+    static let shared = BuffController()
 
     private var isCapturing = false
     private let settings = AppSettings.shared
@@ -42,7 +42,7 @@ final class RedraftController {
     }
 
     /// Opens the panel on sample text, skipping selection capture. For development and design work:
-    /// `open Redraft.app --args --demo-panel [default|short|long|fix|rewrite|empty|error] [--dark]`
+    /// `open Buff.app --args --demo-panel [default|short|long|fix|rewrite|empty|error] [--dark]`
     func showDemo(_ variant: String) {
         typealias Demo = (text: String, scope: Scope, tone: Tone, diff: Bool, preset: String?)
         let demos: [String: Demo] = [
