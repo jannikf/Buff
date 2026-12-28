@@ -25,13 +25,15 @@ struct RewriteView: View {
                     )
                 default:
                     header(compact: compact)
-                    Divider().overlay(Theme.divider)
                     resultArea(compact: compact)
+                        .background(Theme.selectedSegment, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.divider))
+                        .padding(.horizontal, 12)
                     // One-liners use the compact layout without the Original row.
                     if !(compact && session.isShortText) {
                         originalRow
                     }
-                    Divider().overlay(Theme.divider)
+                    if !compact { Divider().overlay(Theme.divider) }
                     footer(compact: compact)
                 }
             }
@@ -65,16 +67,22 @@ struct RewriteView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                    .padding(.leading, 4)
+                    .padding(.leading, 6)
             }
         }
         .padding(.horizontal, 14)
-        .padding(.top, 14)
+        .padding(.top, 10)
         .padding(.bottom, compact ? 10 : 9)
     }
 
     private func controls(compact: Bool) -> some View {
         HStack(spacing: 10) {
+            Button { openSettings(.general) } label: {
+                BuffMark(size: 40)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Buff Settings")
+            .help("Settings (⌘,)")
             ScopeControl(scope: $session.scope, compact: compact)
             Spacer(minLength: 0)
             ToneControl(tone: $session.tone, enabled: session.scope.allowsTone, compact: compact)
@@ -83,7 +91,7 @@ struct RewriteView: View {
 
     private var subtitle: String {
         session.scope.allowsTone
-            ? "\(session.scope.summary) · \(session.tone.summary)"
+            ? "\(session.scope.summary) \(session.tone.summary)"
             : session.scope.summary
     }
 
@@ -115,7 +123,7 @@ struct RewriteView: View {
         switch session.phase {
         case .idle:
             // Starting: show the original, dimmed, until the rewrite arrives.
-            Text(session.original).foregroundStyle(.tertiary)
+            Text(session.original).foregroundStyle(.secondary)
         case .streaming:
             Text(streamingText)
         default:
@@ -145,7 +153,7 @@ struct RewriteView: View {
         let remaining = session.original.split(separator: " ", omittingEmptySubsequences: true).dropFirst(written)
         if !remaining.isEmpty {
             var rest = AttributedString(" " + remaining.joined(separator: " "))
-            rest.foregroundColor = Color.secondary.opacity(0.55)
+            rest.foregroundColor = Color.secondary.opacity(0.85)
             text += rest
         }
         return text
@@ -185,7 +193,6 @@ struct RewriteView: View {
 
     private var originalRow: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Divider().overlay(Theme.divider)
             Button {
                 withAnimation(.easeOut(duration: 0.15)) { showOriginal.toggle() }
             } label: {
@@ -193,7 +200,7 @@ struct RewriteView: View {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 10, weight: .semibold))
                         .rotationEffect(.degrees(showOriginal ? 90 : 0))
-                    Text("Original").foregroundStyle(.primary.opacity(0.75))
+                    Text("Original").fontWeight(.semibold).foregroundStyle(Theme.accent)
                     Text("· " + originalCaption).foregroundStyle(.secondary)
                         .lineLimit(1)
                     Spacer()
@@ -222,7 +229,7 @@ struct RewriteView: View {
     }
 
     private var originalCaption: String {
-        let words = "\(session.originalWordCount) words"
+        let words = session.originalWordCount == 1 ? "1 word" : "\(session.originalWordCount) words"
         switch session.phase {
         case .idle:
             return "\(words) · shown above until the rewrite arrives"
@@ -247,28 +254,36 @@ struct RewriteView: View {
         let ready = session.finalText != nil
         let failed: Bool = { if case .failed = session.phase { return true }; return false }()
         let working = session.phase == .streaming || session.phase == .idle
-        return HStack(spacing: 14) {
+        return HStack(spacing: compact ? 8 : 12) {
             if working {
-                HStack(spacing: 8) {
-                    PulsingDots()
-                    Text("Buffing…").foregroundStyle(.secondary)
-                }
+                PulsingDots()
+                Text("Buffing…").foregroundStyle(.secondary)
             } else {
-                Text([session.presetName, session.shortModelName].compactMap { $0 }.joined(separator: " · "))
+                let model = [session.presetName, session.shortModelName].compactMap { $0 }.joined(separator: " · ")
+                Text(model)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
+                    .help(model)
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: 0)
             if failed {
-                KeyHint(key: "⌘R", label: compact ? nil : "Retry")
-                KeyHint(key: "⌘,", label: compact ? nil : "Settings")
-                KeyHint(key: "esc")
+                PanelAction(title: "Settings", key: "⌘,", compact: compact) { openSettings(.provider) }
             } else {
-                KeyHint(key: "⌘D", label: compact ? nil : "Changes", dimmed: !ready, active: session.showDiff && ready)
-                KeyHint(key: "⌘R", label: compact ? nil : "Retry")
-                KeyHint(key: "⌘C", label: compact ? nil : "Copy", dimmed: !ready)
-                KeyHint(key: "esc")
+                PanelAction(title: "Changes", key: "⌘D", compact: compact, active: session.showDiff && ready) {
+                    session.showDiff.toggle()
+                }
+                .disabled(!ready)
+                PanelAction(title: "Retry", key: "⌘R", compact: compact) { session.regenerate() }
+                PanelAction(title: "Copy", key: "⌘C", compact: compact) {
+                    BuffController.shared.copy(session)
+                }
+                .disabled(!ready)
+            }
+            PanelAction(title: "Close", key: "esc", compact: true) {
+                BuffController.shared.dismiss(session, reason: "close")
+            }
+            if !failed {
                 Button {
                     BuffController.shared.accept(session)
                 } label: {
@@ -294,7 +309,9 @@ struct RewriteView: View {
             Spacer(minLength: 12)
             VStack(spacing: 8) {
                 Image(systemName: symbol)
-                    .font(.system(size: 22, weight: .regular))
+                    .font(.system(size: 22, weight: .medium))
+                    .frame(width: 46, height: 46)
+                    .background(Theme.controlTrack, in: Circle())
                     .foregroundStyle(Theme.accent)
                     .padding(.bottom, 4)
                 Text(title).font(.system(size: 15, weight: .semibold))
@@ -317,8 +334,10 @@ struct RewriteView: View {
             Divider().overlay(Theme.divider)
             HStack(spacing: 14) {
                 Spacer()
-                KeyHint(key: "⌘,", label: "Open Settings…")
-                KeyHint(key: "esc", label: "Close")
+                PanelAction(title: "Settings", key: "⌘,", compact: false) { openSettings(.provider) }
+                PanelAction(title: "Close", key: "esc", compact: false) {
+                    BuffController.shared.dismiss(session, reason: "close")
+                }
             }
             .padding(.horizontal, Theme.contentPadding)
             .padding(.vertical, 10)
@@ -363,5 +382,34 @@ struct RewriteView: View {
         var a = AttributedString(text)
         a.strikethroughStyle = Text.LineStyle(pattern: .solid, color: Theme.removedForeground.opacity(0.8))
         return a
+    }
+}
+
+private struct PanelAction: View {
+    let title: String
+    let key: String
+    let compact: Bool
+    var active = false
+    let action: () -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        Button(action: action) {
+            KeyHint(key: key, label: compact ? nil : title, active: active)
+                .fixedSize()
+                .frame(height: 28)
+                .contentShape(Rectangle())
+                .background {
+                    if active || hovered {
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(Theme.accent.opacity(active ? 0.18 : 0.09))
+                            .padding(.horizontal, -3)
+                    }
+                }
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
+        .accessibilityLabel(Text(title))
+        .help("\(title) (\(key))")
     }
 }
