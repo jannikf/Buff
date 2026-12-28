@@ -18,8 +18,8 @@ struct ProviderSettings: View {
         Form {
             connectionSection
             modelSection
-            if !Recommendations.models(for: provider).isEmpty { recommendedSection }
             testSection
+            if !Recommendations.models(for: provider).isEmpty { recommendedSection }
         }
         .formStyle(.grouped)
         .onAppear { apiKey = settings.apiKey(for: provider) }
@@ -55,7 +55,7 @@ struct ProviderSettings: View {
                 set: { settings.setBaseURL($0, for: provider) }
             ), prompt: Text(provider.defaultBaseURL.isEmpty ? "https://example.com/v1" : provider.defaultBaseURL))
         } header: {
-            Text("Connection")
+            Label("Connection", systemImage: "network")
         } footer: {
             Text("Keys are stored in your macOS Keychain.").font(.caption).foregroundStyle(.secondary)
         }
@@ -74,7 +74,7 @@ struct ProviderSettings: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } header: {
-            Text("Model")
+            Label("Model", systemImage: "cpu")
         }
     }
 
@@ -90,7 +90,7 @@ struct ProviderSettings: View {
                 }
             }
         } header: {
-            Text("Recommended for rewriting")
+            Label("Recommended for rewriting", systemImage: "star")
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
                 Text(Recommendations.overkillNote)
@@ -107,6 +107,7 @@ struct ProviderSettings: View {
         Section {
             HStack {
                 Button("Test Connection") { Task { await test() } }
+                    .buttonStyle(AccentButtonStyle())
                     .disabled(testState == .running)
                 if testState == .running { ProgressView().controlSize(.small) }
                 Spacer()
@@ -166,8 +167,8 @@ private struct RecommendedRow: View {
                         .font(.caption2.weight(.semibold))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Capsule().fill(Color.accentColor.opacity(0.15)))
-                        .foregroundStyle(Color.accentColor)
+                        .background(Capsule().fill(Theme.accent.opacity(0.15)))
+                        .foregroundStyle(Theme.accent)
                 }
                 Text(pick.note).font(.caption).foregroundStyle(.secondary)
                 if let info, info.inputPerMillion != nil {
@@ -219,8 +220,12 @@ private struct ModelBrowser: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
+                Text(provider.displayName).font(.headline)
+                Spacer()
+                Image(systemName: "magnifyingglass").foregroundStyle(Theme.accent)
                 TextField("Search \(rows.count) models", text: $query)
                     .textFieldStyle(.roundedBorder)
+                    .frame(width: 260)
                 if loading { ProgressView().controlSize(.small) }
             }
             .padding(12)
@@ -247,6 +252,7 @@ private struct ModelBrowser: View {
                     }
                     .width(110)
                 }
+                .onChange(of: query) { selection = nil }
                 .contextMenu(forSelectionType: ModelInfo.ID.self) { _ in
                 } primaryAction: { ids in
                     if let id = ids.first { pick(id) }
@@ -263,7 +269,9 @@ private struct ModelBrowser: View {
             }
             .padding(12)
         }
-        .frame(width: 680, height: 560)
+        .background(Theme.panelBackground)
+        .tint(Theme.accent)
+        .frame(width: 680, height: 520)
         .task { await load() }
     }
 

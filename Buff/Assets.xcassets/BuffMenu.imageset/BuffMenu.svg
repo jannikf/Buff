@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
+  <g transform="translate(-.5 .3) scale(.83 .96)">
+    <path fill-rule="evenodd" d="M3 2H9.6C16.3 2 16.8 8.2 13 9.6C17.8 10.7 17 18 10.2 18H3Q2 18 2 17V3Q2 2 3 2Z M5.6 5H9.4C12.4 5 12.4 8.45 9.4 8.45H5.6Z M5.6 11.2H9.9C13.3 11.2 13.3 15 9.9 15H5.6Z"/>
+  </g>
+  <g transform="translate(16.3 10) rotate(9)">
+    <path fill-rule="evenodd" d="M-2 -5V-6.6Q-2 -8 -.5 -8H.5Q2 -8 2 -6.6V-5Z M-2 -3.8H2V4H-2Z M-1.95 5.1H1.95L.35 7.8Q0 8.3 -.35 7.8Z"/>
+  </g>
+</svg>
