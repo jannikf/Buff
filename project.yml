@@ -8,7 +8,8 @@ options:
 packages:
   KeyboardShortcuts:
     url: https://github.com/sindresorhus/KeyboardShortcuts
-    from: 2.0.0
+    # Exact: the generated project (and its Package.resolved) isn't committed.
+    exactVersion: 2.4.0
 
 settings:
   base:
