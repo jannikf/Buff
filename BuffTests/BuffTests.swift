@@ -206,6 +206,28 @@ final class ModelCatalogTests: XCTestCase {
     }
 }
 
+final class UpdaterTests: XCTestCase {
+    func testComparesVersions() {
+        XCTAssertTrue(Updater.isVersion("0.1.1", newerThan: "0.1.0"))
+        XCTAssertTrue(Updater.isVersion("0.10", newerThan: "0.9.5"))
+        XCTAssertFalse(Updater.isVersion("0.1", newerThan: "0.1.0"))
+        XCTAssertFalse(Updater.isVersion("0.1.0", newerThan: "0.2.0"))
+    }
+
+    func testReadsAGitHubRelease() throws {
+        let json = #"""
+        {"tag_name":"v0.2.0","body":"- New","html_url":"https://example.com/r","assets":[
+          {"name":"Buff-0.2.0.dmg","browser_download_url":"https://example.com/Buff.dmg"},
+          {"name":"Buff-0.2.0.zip","browser_download_url":"https://example.com/Buff.zip"}]}
+        """#
+        XCTAssertEqual(try Updater.release(from: Data(json.utf8)), Updater.Release(
+            version: "0.2.0", notes: "- New",
+            page: URL(string: "https://example.com/r")!, zip: URL(string: "https://example.com/Buff.zip")!))
+        let noZip = #"{"tag_name":"v0.2.0","html_url":"https://example.com/r","assets":[]}"#
+        XCTAssertThrowsError(try Updater.release(from: Data(noZip.utf8)))
+    }
+}
+
 final class RecommendationTests: XCTestCase {
     private func model(_ id: String, output: Double?, created: Double) -> ModelInfo {
         ModelInfo(id: id, inputPerMillion: 1, outputPerMillion: output, created: created)

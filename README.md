@@ -73,6 +73,8 @@ Not sandboxed (Accessibility and synthetic key events aren't allowed in the App 
 
 ## Releases
 
+Installed copies check for a new release once a day (`App/Updater.swift`) and only install one that is signed by the same team and notarized.
+
 Write `docs/release-notes/<version>.md`, push it to `main`, then **Actions → Release → Run workflow** with that version. The workflow tests Buff, signs it with a Developer ID, notarizes it with Apple and publishes a DMG and a zip as a GitHub Release. The secrets it needs are listed at the top of `.github/workflows/release.yml`.
 
 `scripts/release.sh <version>` makes the same files locally (`SKIP_NOTARIZE=1` to try it without Apple).

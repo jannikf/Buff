@@ -122,6 +122,7 @@ private struct GeneralSettings: View {
     @State private var trusted = Permissions.isTrusted
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
+    @AppStorage(Updater.Key.automatic) private var checksForUpdates = true
 
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -147,6 +148,15 @@ private struct GeneralSettings: View {
                 }
             } header: {
                 Label("Editing and startup", systemImage: "switch.2")
+            }
+
+            Section {
+                Toggle("Check for updates automatically", isOn: $checksForUpdates)
+                LabeledContent("Version \(Updater.shared.currentVersion)") {
+                    Button("Check Now") { Updater.shared.check(userInitiated: true) }
+                }
+            } header: {
+                Label("Updates", systemImage: "arrow.triangle.2.circlepath")
             }
 
             Section {
