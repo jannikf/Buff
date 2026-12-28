@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let settings = AppSettings.shared
         settings.onPresetsChanged = { Hotkeys.registerAll() }
         Hotkeys.registerAll()
+        Updater.shared.start()
 
         if let i = CommandLine.arguments.firstIndex(of: "--settings") {
             let name = CommandLine.arguments.dropFirst(i + 1).first ?? "provider"
@@ -78,6 +79,9 @@ private struct MenuBarContent: View {
         }
         Button("Settings…", systemImage: "gearshape") { SettingsWindowController.shared.show() }
             .keyboardShortcut(",")
+        Button("Check for Updates…", systemImage: "arrow.triangle.2.circlepath") {
+            Updater.shared.check(userInitiated: true)
+        }
 
         Divider()
 
