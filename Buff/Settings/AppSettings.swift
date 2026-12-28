@@ -77,7 +77,13 @@ final class AppSettings: ObservableObject {
 
     func model(for provider: ProviderKind) -> String {
         let stored = models[provider.rawValue]?.trimmingCharacters(in: .whitespaces) ?? ""
-        return stored.isEmpty ? provider.defaultModel : stored
+        return stored.isEmpty ? ModelCatalog.shared.defaultModel(for: provider) : stored
+    }
+
+    /// No model chosen, so the active provider's first recommendation is used.
+    var followsRecommendation: Bool {
+        (models[provider.rawValue] ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+            && !Recommendations.models(for: provider).isEmpty
     }
 
     func setModel(_ model: String, for provider: ProviderKind) {

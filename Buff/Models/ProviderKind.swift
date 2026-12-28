@@ -46,16 +46,9 @@ enum ProviderKind: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
+    /// For providers without recommendations. The others follow `ModelCatalog.defaultModel(for:)`.
     var defaultModel: String {
-        switch self {
-        case .openRouter: "anthropic/claude-sonnet-5.5"
-        case .openAI: "gpt-chat-latest"
-        case .anthropic: "claude-sonnet-5-5"
-        case .gemini: "gemini-3.8-flash"
-        case .ollama: "llama3.2"
-        case .lmStudio: ""
-        case .custom: ""
-        }
+        self == .ollama ? "llama3.2" : ""
     }
 
     /// Local servers don't need a key; custom endpoints may or may not.

@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "note": "Top-tier reasoning models (Opus, Fable, GPT Astra) cost 2–5× more and are noticeably slower. For rewriting a paragraph they rarely do better than the picks above.",
+  "providers": {
+    "openRouter": [
+      {
+        "label": "Best overall",
+        "note": "High-quality, natural rewrites at a mid-range price.",
+        "family": "anthropic/claude-sonnet-[0-9.]+",
+        "maxOutputPrice": 15,
+        "fallback": "anthropic/claude-sonnet-5.6"
+      },
+      {
+        "label": "Fastest & cheapest",
+        "note": "Near-instant and very cheap. Ideal for Fix and Polish.",
+        "family": "anthropic/claude-haiku-[0-9.]+",
+        "maxOutputPrice": 2,
+        "fallback": "anthropic/claude-haiku-5.5"
+      },
+      {
+        "label": "Fast alternative",
+        "note": "Quick, low-cost model from Google.",
+        "family": "google/gemini-[0-9.]+-flash",
+        "maxOutputPrice": 8,
+        "fallback": "google/gemini-3.8-flash"
+      },
+      {
+        "label": "OpenAI alternative",
+        "note": "Same price tier as Sonnet, if you prefer OpenAI's style.",
+        "family": "openai/gpt-[0-9.]+-sol",
+        "maxOutputPrice": 15,
+        "fallback": "openai/gpt-6.2-sol"
+      },
+      {
+        "label": "Budget",
+        "note": "Very cheap. Fine for simple corrections.",
+        "family": "mistralai/mistral-small-[0-9]{4}",
+        "maxOutputPrice": 1,
+        "fallback": "mistralai/mistral-small-2603"
+      }
+    ],
+    "anthropic": [
+      {
+        "label": "Best overall",
+        "note": "High-quality, natural rewrites at a mid-range price.",
+        "family": "anthropic/claude-sonnet-[0-9.]+",
+        "maxOutputPrice": 15,
+        "fallback": "anthropic/claude-sonnet-5.6"
+      },
+      {
+        "label": "Fastest & cheapest",
+        "note": "Near-instant and very cheap. Ideal for Fix and Polish.",
+        "family": "anthropic/claude-haiku-[0-9.]+",
+        "maxOutputPrice": 2,
+        "fallback": "anthropic/claude-haiku-5.5"
+      }
+    ],
+    "gemini": [
+      {
+        "label": "Best overall",
+        "note": "Fast with good quality.",
+        "family": "google/gemini-[0-9.]+-flash",
+        "maxOutputPrice": 8,
+        "fallback": "google/gemini-3.8-flash"
+      },
+      {
+        "label": "Cheapest",
+        "note": "Lowest cost, for simple fixes.",
+        "family": "google/gemini-[0-9.]+-flash-lite",
+        "maxOutputPrice": 3,
+        "fallback": "google/gemini-3.5-flash-lite"
+      }
+    ],
+    "openAI": [
+      {
+        "label": "Best overall",
+        "note": "Mid-range price and quality.",
+        "family": "openai/gpt-[0-9.]+-sol",
+        "maxOutputPrice": 15,
+        "fallback": "openai/gpt-6.2-sol"
+      }
+    ]
+  }
+}

@@ -41,6 +41,12 @@ Results are cached per Scope × Tone combination while the panel is open, so fli
 
 OpenRouter (default), OpenAI, Anthropic, Google Gemini, Ollama, LM Studio, or any OpenAI-compatible endpoint. Keys are stored in the Keychain. "Browse…" lists the provider's models; "Test Connection" runs a sample Fix.
 
+### Recommended models
+
+The picks in Settings come from `Buff/Resources/recommendations.json`. Each names a model family, and Buff shows the newest one on OpenRouter within the price limit. People who haven't chosen a model get the first pick.
+
+Installed copies read the file from `main`, so editing it there changes the picks without a release. The tests check that it's valid.
+
 ## Layout
 
 ```

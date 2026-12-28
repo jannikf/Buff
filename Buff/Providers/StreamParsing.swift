@@ -94,7 +94,8 @@ enum StreamParsing {
                 name: entry["name"] as? String,
                 inputPerMillion: perMillion("prompt"),
                 outputPerMillion: perMillion("completion"),
-                contextLength: entry["context_length"] as? Int
+                contextLength: entry["context_length"] as? Int,
+                created: entry["created"] as? Double
             )
         }
         .sorted { $0.id.localizedCaseInsensitiveCompare($1.id) == .orderedAscending }
