@@ -51,3 +51,5 @@ Installed copies check for a new release once a day (`App/Updater.swift`) and on
 Write `docs/release-notes/<version>.md`, push it to `main`, then **Actions → Release → Run workflow** with that version. The workflow tests Buff, signs it with a Developer ID, notarizes it with Apple and publishes a DMG and a zip as a GitHub Release. The secrets it needs are listed at the top of `.github/workflows/release.yml`.
 
 `scripts/release.sh <version>` makes the same files locally (`SKIP_NOTARIZE=1` to try it without Apple).
+
+The installer window's background is drawn by `scripts/make-dmg-background.swift`. Its size and icon positions are in `packaging/DS_Store`, made by `scripts/make-dmg-layout.py`. Releases use both files as they are.

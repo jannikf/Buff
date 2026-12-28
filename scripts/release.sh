@@ -43,12 +43,15 @@ codesign --verify --strict --deep --verbose=2 "$APP"
 BUILT="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
 [ "$BUILT" = "$VERSION" ] || { echo "Built version $BUILT, expected $VERSION" >&2; exit 1; }
 
-# 2. Disk image with a drag-to-Applications link.
+# 2. Disk image with a drag-to-Applications link. packaging/DS_Store holds the window's size, icon
+#    positions and background. It finds the background by volume name, so that has to stay "Buff".
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 ditto "$APP" "$STAGE/Buff.app"
 ln -s /Applications "$STAGE/Applications"
-hdiutil create -quiet -volname "Buff $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG"
+cp packaging/background.tiff "$STAGE/.background.tiff"
+cp packaging/DS_Store "$STAGE/.DS_Store"
+hdiutil create -quiet -volname "Buff" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG"
 codesign --force --timestamp --sign "$IDENTITY" "$DMG"
 
 notarize() {
