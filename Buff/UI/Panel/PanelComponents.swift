@@ -1,29 +1,16 @@
 import SwiftUI
 
-/// Four ascending bars; `level` of them are filled.
-struct SignalBars: View {
-    let level: Int
-    let highlighted: Bool
-
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 2) {
-            ForEach(1...4, id: \.self) { bar in
-                RoundedRectangle(cornerRadius: 1)
-                    .fill(color(for: bar))
-                    .frame(width: 2.5, height: 3 + CGFloat(bar) * 2.6)
-            }
+extension Scope {
+    var symbol: String {
+        switch self {
+        case .fix: "checkmark.circle"
+        case .polish: "sparkles"
+        case .rewrite: "pencil.line"
+        case .reimagine: "wand.and.stars"
         }
-        .frame(height: 14, alignment: .bottom)
-        .accessibilityHidden(true)
-    }
-
-    private func color(for bar: Int) -> Color {
-        guard bar <= level else { return highlighted ? Theme.accent.opacity(0.3) : Color.secondary.opacity(0.35) }
-        return highlighted ? Theme.accent : Color.secondary
     }
 }
 
-/// Segmented Fix / Polish / Rewrite / Reimagine control with signal-bar icons.
 struct ScopeControl: View {
     @Binding var scope: Scope
     var compact: Bool
@@ -33,40 +20,31 @@ struct ScopeControl: View {
             ForEach(Scope.allCases) { item in
                 let selected = item == scope
                 Button {
-                    withAnimation(.easeOut(duration: 0.15)) { scope = item }
+                    scope = item
                 } label: {
-                    HStack(spacing: 6) {
-                        SignalBars(level: item.rawValue, highlighted: selected)
-                        if !compact || selected {
-                            Text(item.title)
-                                .font(selected ? Theme.controlFontSelected : Theme.controlFont)
-                                .foregroundStyle(selected ? Color.primary : Color.secondary)
-                                .fixedSize()
-                        }
+                    HStack(spacing: 5) {
+                        Image(systemName: item.symbol).frame(width: 16)
+                        if selected || !compact { Text(item.title) }
                     }
-                    .padding(.horizontal, compact && !selected ? 8 : 10)
-                    .frame(height: 28)
-                    .background {
-                        if selected {
-                            RoundedRectangle(cornerRadius: Theme.segmentRadius)
-                                .fill(Theme.selectedSegment)
-                                .shadow(color: .black.opacity(0.08), radius: 1, y: 0.5)
-                        }
-                    }
+                    .font(Theme.controlFontSelected)
+                    .fixedSize()
+                    .foregroundStyle(selected ? Theme.onAccent : Color.primary.opacity(0.78))
+                    .padding(.horizontal, compact ? 7 : 10)
+                    .frame(height: 30)
+                    .background(selected ? Theme.accent : .clear, in: RoundedRectangle(cornerRadius: Theme.segmentRadius))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Scope \(item.title)")
                 .accessibilityAddTraits(selected ? .isSelected : [])
-                .help("\(item.title): \(item.summary)")
+                .help("\(item.rawValue) · \(item.title) — \(item.summary)")
             }
         }
         .padding(3)
-        .background(RoundedRectangle(cornerRadius: Theme.controlRadius).fill(Theme.controlTrack))
+        .background(Theme.controlTrack, in: RoundedRectangle(cornerRadius: Theme.controlRadius))
     }
 }
 
-/// "Tone  Professional  ≡  ⌃⌄": current tone with a 4-step level indicator and a stepper.
 struct ToneControl: View {
     @Binding var tone: Tone
     var enabled: Bool
@@ -75,7 +53,7 @@ struct ToneControl: View {
     var body: some View {
         HStack(spacing: 8) {
             if !compact {
-                Text("Tone").font(Theme.controlFont).foregroundStyle(.secondary)
+                Image(systemName: "waveform").foregroundStyle(Theme.accent)
                     .lineLimit(1).fixedSize()
             }
             Text(enabled ? tone.title : "Unchanged")
@@ -83,7 +61,7 @@ struct ToneControl: View {
                 .foregroundStyle(enabled ? Color.primary : Color.secondary)
                 .frame(minWidth: compact ? 70 : 84, alignment: .leading)
                 .fixedSize()
-            ToneLevel(level: tone.rawValue, enabled: enabled)
+
             VStack(spacing: 0) {
                 stepButton("chevron.up", delta: 1, label: "More formal")
                 stepButton("chevron.down", delta: -1, label: "More casual")
@@ -95,7 +73,7 @@ struct ToneControl: View {
         .background(RoundedRectangle(cornerRadius: Theme.controlRadius).fill(Theme.controlTrack))
         .opacity(enabled ? 1 : 0.55)
         .help(enabled ? "Tone: ↑ / ↓" : "Tone doesn't apply to Fix")
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel(enabled ? "Tone \(tone.title)" : "Tone unchanged")
     }
 
@@ -105,32 +83,13 @@ struct ToneControl: View {
         } label: {
             Image(systemName: symbol)
                 .font(.system(size: 9, weight: .bold))
-                .frame(width: 18, height: 13)
+                .frame(width: 24, height: 16)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .foregroundStyle(.secondary)
         .disabled(!enabled)
         .accessibilityLabel(label)
-    }
-}
-
-/// Four stacked dashes, formal at the top; the current level is drawn in the accent colour.
-struct ToneLevel: View {
-    let level: Int
-    let enabled: Bool
-
-    var body: some View {
-        VStack(alignment: .trailing, spacing: 2.5) {
-            ForEach((0..<4).reversed(), id: \.self) { step in
-                let current = enabled && step == level
-                RoundedRectangle(cornerRadius: 1)
-                    .fill(current ? Theme.accent : Color.secondary.opacity(0.5))
-                    .frame(width: current ? 12 : 8, height: 2)
-            }
-        }
-        .frame(width: 12)
-        .accessibilityHidden(true)
     }
 }
 

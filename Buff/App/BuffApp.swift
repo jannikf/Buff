@@ -7,7 +7,7 @@ struct BuffApp: App {
     @ObservedObject private var settings = AppSettings.shared
 
     var body: some Scene {
-        MenuBarExtra("Buff", systemImage: "dumbbell.fill") {
+        MenuBarExtra("Buff", image: "BuffMenu") {
             MenuBarContent()
                 .environmentObject(settings)
         }
@@ -51,7 +51,7 @@ private struct MenuBarContent: View {
     @EnvironmentObject private var settings: AppSettings
 
     var body: some View {
-        Button("Buff Selection") {
+        Button("Buff Selection", systemImage: "pencil.line") {
             // Give the menu time to close so focus is back in the source app.
             BuffController.shared.trigger(presetID: nil, delay: 0.2)
         }
@@ -60,7 +60,7 @@ private struct MenuBarContent: View {
         if !settings.presets.isEmpty {
             Menu("Presets") {
                 ForEach(settings.presets) { preset in
-                    Button(preset.name) {
+                    Button(preset.name, systemImage: preset.scope.symbol) {
                         BuffController.shared.trigger(presetID: preset.id, delay: 0.2)
                     }
                     .globalKeyboardShortcut(.preset(preset.id))
@@ -71,12 +71,12 @@ private struct MenuBarContent: View {
         Divider()
 
         if !Permissions.isTrusted {
-            Button("Grant Accessibility Access…") {
+            Button("Grant Accessibility Access…", systemImage: "hand.raised") {
                 Permissions.prompt()
                 SettingsWindowController.shared.show(tab: .general)
             }
         }
-        Button("Settings…") { SettingsWindowController.shared.show() }
+        Button("Settings…", systemImage: "gearshape") { SettingsWindowController.shared.show() }
             .keyboardShortcut(",")
 
         Divider()

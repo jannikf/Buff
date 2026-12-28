@@ -3,25 +3,115 @@ import KeyboardShortcuts
 import ServiceManagement
 import SwiftUI
 
+extension SettingsTab {
+    var title: String {
+        switch self {
+        case .general: "General"
+        case .provider: "Provider"
+        case .style: "Writing style"
+        case .presets: "Presets"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .general: "slider.horizontal.3"
+        case .provider: "network"
+        case .style: "pencil.line"
+        case .presets: "square.stack"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .general: "Control how Buff opens and pastes text."
+        case .provider: "Choose where Buff sends your text for rewriting."
+        case .style: "Set the defaults for your main shortcut."
+        case .presets: "Save a scope and tone together for quick access."
+        }
+    }
+}
+
 struct SettingsView: View {
     @EnvironmentObject private var navigation: SettingsNavigation
 
     var body: some View {
-        TabView(selection: $navigation.tab) {
-            GeneralSettings()
-                .tabItem { Label("General", systemImage: "gearshape") }
-                .tag(SettingsTab.general)
-            ProviderSettings()
-                .tabItem { Label("Provider", systemImage: "network") }
-                .tag(SettingsTab.provider)
-            StyleSettings()
-                .tabItem { Label("Style", systemImage: "textformat") }
-                .tag(SettingsTab.style)
-            PresetSettings()
-                .tabItem { Label("Presets", systemImage: "list.bullet.rectangle") }
-                .tag(SettingsTab.presets)
+        HStack(spacing: 0) {
+            SettingsSidebar(selection: $navigation.tab)
+            Divider()
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(navigation.tab.title).font(.system(size: 23, weight: .bold, design: .rounded))
+                    Text(navigation.tab.detail).foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 22)
+                .padding(.top, 22)
+                Group {
+                    switch navigation.tab {
+                    case .general: GeneralSettings()
+                    case .provider: ProviderSettings()
+                    case .style: StyleSettings()
+                    case .presets: PresetSettings()
+                    }
+                }
+                .scrollContentBackground(.hidden)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .background(Theme.panelBackground)
         }
-        .frame(width: 640, height: 640)
+        .tint(Theme.accent)
+        .frame(width: 804, height: 610)
+    }
+}
+
+private struct SettingsSidebar: View {
+    @Binding var selection: SettingsTab
+    @EnvironmentObject private var settings: AppSettings
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 6) {
+                BuffMark(size: 52)
+                Text("Buff").font(.system(size: 24, weight: .heavy, design: .rounded))
+            }
+            .padding(.bottom, 16)
+            ForEach(SettingsTab.allCases, id: \.self) { tab in
+                let active = selection == tab
+                Button {
+                    selection = tab
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: tab.symbol).frame(width: 18)
+                        Text(tab.title)
+                        Spacer()
+                    }
+                    .font(Theme.controlFontSelected)
+                    .padding(10)
+                    .foregroundStyle(active ? Theme.onAccent : Color.primary)
+                    .background(active ? Theme.accent : .clear, in: RoundedRectangle(cornerRadius: 9))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(active ? .isSelected : [])
+            }
+            Spacer()
+            Divider()
+            Button { selection = .provider } label: {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(settings.provider.displayName).font(Theme.controlFontSelected)
+                    Text(settings.configurationProblem == nil ? settings.model(for: settings.provider) : "Finish setup")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                        .truncationMode(.middle)
+                }
+                .padding(8)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(14)
+        .frame(width: 186)
+        .background(Theme.selectedSegment)
     }
 }
 
@@ -39,10 +129,10 @@ private struct GeneralSettings: View {
         Form {
             Section {
                 KeyboardShortcuts.Recorder("Buff selection:", name: .buff)
-                Text("Uses your default style from the Style tab. Presets can have shortcuts of their own.")
+                Text("Change the default rewrite in Writing style, or assign shortcuts to individual presets.")
                     .font(.caption).foregroundStyle(.secondary)
             } header: {
-                Text("Shortcut")
+                Label("Global shortcut", systemImage: "keyboard")
             }
 
             Section {
@@ -56,7 +146,7 @@ private struct GeneralSettings: View {
                     Text(loginError).font(.caption).foregroundStyle(.red)
                 }
             } header: {
-                Text("Behaviour")
+                Label("Editing and startup", systemImage: "switch.2")
             }
 
             Section {
@@ -79,10 +169,11 @@ private struct GeneralSettings: View {
                 Text("Buff needs Accessibility access to read your selection and paste the result back.")
                     .font(.caption).foregroundStyle(.secondary)
             } header: {
-                Text("Permissions")
+                Label("Permissions", systemImage: "hand.raised")
             }
         }
         .formStyle(.grouped)
+        .toggleStyle(.switch)
         .onReceive(timer) { _ in trusted = Permissions.isTrusted }
     }
 
@@ -106,46 +197,32 @@ private struct StyleSettings: View {
     var body: some View {
         Form {
             Section {
-                Picker("Scope", selection: $settings.defaultScope) {
-                    ForEach(Scope.allCases) { scope in
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(scope.title)
-                            Text(scope.summary).font(.caption).foregroundStyle(.secondary)
-                        }
-                        .tag(scope)
-                    }
-                }
-                .pickerStyle(.radioGroup)
+                ScopeControl(scope: $settings.defaultScope, compact: false)
+                Text(settings.defaultScope.summary).foregroundStyle(.secondary)
             } header: {
-                Text("Default scope: how much may change")
+                Text("How much can change?")
             }
 
             Section {
                 Picker("Tone", selection: $settings.defaultTone) {
                     ForEach(Tone.allCases) { tone in
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(tone.title)
-                            Text(tone.summary).font(.caption).foregroundStyle(.secondary)
-                        }
-                        .tag(tone)
+                        Text(tone.title).tag(tone)
                     }
                 }
-                .pickerStyle(.radioGroup)
+                .labelsHidden()
+                .pickerStyle(.segmented)
                 .disabled(!settings.defaultScope.allowsTone)
+                Text(settings.defaultScope.allowsTone ? settings.defaultTone.summary : "Fix keeps your original tone.")
+                    .foregroundStyle(.secondary)
             } header: {
-                Text("Default tone: how it should sound")
-            } footer: {
-                if !settings.defaultScope.allowsTone {
-                    Text("Tone doesn't apply to Fix, which only corrects errors.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+                Text("How should it sound?")
             }
 
             Section {
                 TextEditor(text: $settings.customInstructions)
                     .font(.body)
                     .frame(minHeight: 70)
-                Text("For example: “Use British spelling.” or “Never use em dashes.”")
+                Text("Try “Use British spelling” or “Keep paragraphs short.”")
                     .font(.caption).foregroundStyle(.secondary)
             } header: {
                 Text("Custom instructions")
@@ -187,10 +264,11 @@ private struct PresetSettings: View {
                 } label: {
                     Label("Add Preset", systemImage: "plus")
                 }
+                .buttonStyle(AccentButtonStyle())
             } header: {
-                Text("Presets")
+                Text("Saved shortcuts")
             } footer: {
-                Text("Each preset can have its own global shortcut. Presets also appear in the menu bar menu.")
+                Text("Use a shortcut or choose a preset from the Buff menu.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -228,6 +306,6 @@ private struct PresetRow: View {
                 .disabled(!preset.scope.allowsTone)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 8)
     }
 }
