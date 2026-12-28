@@ -1,3 +1,4 @@
+import KeyboardShortcuts
 import XCTest
 @testable import Buff
 
@@ -203,6 +204,20 @@ final class ModelCatalogTests: XCTestCase {
         XCTAssertEqual(PriceFormat.per1000(3.2), "$3.20")
         XCTAssertEqual(PriceFormat.perMillion(nil), "–")
         XCTAssertEqual(PriceFormat.perMillion(0), "Free")
+    }
+}
+
+final class HotkeyTests: XCTestCase {
+    func testSplitsAShortcutIntoKeys() {
+        XCTAssertEqual(Hotkeys.keys(in: "⌃⌘B"), ["⌃", "⌘", "B"])
+        XCTAssertEqual(Hotkeys.keys(in: "⌥Space"), ["⌥", "Space"])
+        XCTAssertEqual(Hotkeys.keys(in: "F5"), ["F5"])
+    }
+
+    @MainActor
+    func testDefaultShortcut() {
+        let shortcut = KeyboardShortcuts.Name.buff.defaultShortcut
+        XCTAssertEqual(shortcut.map { Hotkeys.keys(in: $0.description) }, ["⌃", "⌘", "B"])
     }
 }
 

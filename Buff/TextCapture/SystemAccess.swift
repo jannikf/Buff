@@ -37,8 +37,8 @@ enum KeyEvents {
     static func copy() { postCommand(kVK_ANSI_C) }
     static func paste() { postCommand(kVK_ANSI_V) }
 
-    /// The hotkey is usually still held when we fire (Hyper+A is ⌃⌥⇧⌘). Wait for the physical
-    /// modifiers to come up so the target app sees a clean ⌘C, not ⌃⌥⇧⌘C.
+    /// The hotkey is usually still held when we fire (such as ⌃⌘B). Wait for the physical
+    /// modifiers to come up so the target app sees a clean ⌘C, not ⌃⌘C.
     static func waitForModifiersReleased(timeout: TimeInterval) async {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
