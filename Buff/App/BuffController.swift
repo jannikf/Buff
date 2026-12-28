@@ -38,6 +38,9 @@ final class BuffController {
             )
             PanelController.shared.show(session)
             session.start()
+
+            // In the background, for the next rewrite. At most once an hour.
+            if settings.followsRecommendation { Task { await ModelCatalog.shared.refreshIfNeeded() } }
         }
     }
 

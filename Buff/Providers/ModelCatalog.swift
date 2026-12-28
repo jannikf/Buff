@@ -7,19 +7,38 @@ final class ModelCatalog: ObservableObject {
     static let shared = ModelCatalog()
 
     @Published private(set) var models: [ModelInfo] = []
+    @Published private(set) var recommendations = RecommendationList.bundled
+    /// Kept between launches, so that the first rewrite doesn't have to wait for the list.
+    @Published private var defaultModels: [String: String] {
+        didSet { defaults.set(defaultModels, forKey: Self.defaultModelsKey) }
+    }
     @Published private(set) var isLoading = false
     @Published private(set) var error: String?
 
     private var byID: [String: ModelInfo] = [:]
     private var loadedAt: Date?
+    private let defaults: UserDefaults
+    private static let defaultModelsKey = "latestDefaultModels"
 
     private static let url = URL(string: "https://openrouter.ai/api/v1/models")!
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        defaultModels = defaults.dictionary(forKey: Self.defaultModelsKey) as? [String: String]
+            ?? RecommendationList.bundled.defaultModels(in: [])
+    }
+
+    /// The model for people who haven't chosen one: the provider's first recommendation.
+    func defaultModel(for provider: ProviderKind) -> String {
+        defaultModels[provider.rawValue] ?? provider.defaultModel
+    }
 
     func refreshIfNeeded() async {
         if let loadedAt, Date().timeIntervalSince(loadedAt) < 3600, !models.isEmpty { return }
         guard !isLoading else { return }
         isLoading = true
         defer { isLoading = false }
+        async let latestPicks = Self.fetchRecommendations()
         do {
             let (data, response) = try await HTTP.session.data(from: Self.url)
             try HTTP.check(response, data: data)
@@ -31,6 +50,15 @@ final class ModelCatalog: ObservableObject {
         } catch {
             self.error = error.localizedDescription
         }
+        if let picks = await latestPicks { recommendations = picks }
+        if !models.isEmpty { defaultModels = recommendations.defaultModels(in: models) }
+    }
+
+    /// Nil if the file can't be fetched or read. The picks we already have stay in use.
+    nonisolated private static func fetchRecommendations() async -> RecommendationList? {
+        guard let (data, response) = try? await HTTP.session.data(from: RecommendationList.url),
+              (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return try? RecommendationList.decode(data)
     }
 
     /// Price info for a model id as the given provider spells it.
@@ -59,6 +87,13 @@ final class ModelCatalog: ObservableObject {
         case .ollama, .lmStudio, .custom:
             return nil
         }
+    }
+
+    /// The reverse of `openRouterID`: `anthropic/claude-sonnet-5.5` → `claude-sonnet-5-5` (Anthropic).
+    nonisolated static func providerID(for openRouterID: String, provider: ProviderKind) -> String {
+        guard provider != .openRouter, let slash = openRouterID.firstIndex(of: "/") else { return openRouterID }
+        let id = String(openRouterID[openRouterID.index(after: slash)...])
+        return provider == .anthropic ? id.replacingOccurrences(of: ".", with: "-") : id
     }
 }
 

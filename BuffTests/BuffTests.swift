@@ -206,6 +206,82 @@ final class ModelCatalogTests: XCTestCase {
     }
 }
 
+final class RecommendationTests: XCTestCase {
+    private func model(_ id: String, output: Double?, created: Double) -> ModelInfo {
+        ModelInfo(id: id, inputPerMillion: 1, outputPerMillion: output, created: created)
+    }
+
+    private let sonnet = RecommendationList(version: 1, note: "", providers: Dictionary(
+        uniqueKeysWithValues: ["openRouter", "anthropic"].map {
+            ($0, [.init(label: "Best", note: "", family: "anthropic/claude-sonnet-[0-9.]+", maxOutputPrice: 15,
+                        fallback: "anthropic/claude-sonnet-5.5")])
+        }))
+
+    func testPicksNewestOfTheFamilyWithinThePriceLimit() {
+        let catalog = [
+            model("anthropic/claude-sonnet-5.6", output: 10, created: 300),
+            model("anthropic/claude-sonnet-5.5", output: 10, created: 200),
+            model("anthropic/claude-sonnet-6", output: 40, created: 400),        // too expensive
+            model("anthropic/claude-sonnet-7", output: nil, created: 500),       // price unknown
+            model("anthropic/claude-sonnet-5.6:free", output: 0, created: 600),  // variant
+            model("~anthropic/claude-sonnet-latest", output: 10, created: 700),  // alias
+            model("anthropic/claude-opus-5.6", output: 10, created: 800),        // other family
+        ]
+        XCTAssertEqual(sonnet.models(for: .openRouter, in: catalog).map(\.id), ["anthropic/claude-sonnet-5.6"])
+        XCTAssertEqual(sonnet.models(for: .anthropic, in: catalog).map(\.id), ["claude-sonnet-5-6"])
+    }
+
+    func testFallsBackWithoutAMatch() {
+        XCTAssertEqual(sonnet.models(for: .openRouter, in: []).map(\.id), ["anthropic/claude-sonnet-5.5"])
+        XCTAssertEqual(sonnet.models(for: .ollama, in: []), [])
+    }
+
+    func testDefaultIsTheFirstPick() {
+        let catalog = [model("anthropic/claude-sonnet-5.6", output: 10, created: 300)]
+        XCTAssertEqual(sonnet.defaultModels(in: catalog),
+                       ["openRouter": "anthropic/claude-sonnet-5.6", "anthropic": "claude-sonnet-5-6"])
+    }
+
+    @MainActor
+    func testDefaultModelIsRememberedAndAChosenModelWins() {
+        let suite = "BuffTests.defaults"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        XCTAssertFalse(ModelCatalog(defaults: defaults).defaultModel(for: .openRouter).isEmpty)
+        defaults.set(["openRouter": "anthropic/claude-sonnet-9"], forKey: "latestDefaultModels")
+        XCTAssertEqual(ModelCatalog(defaults: defaults).defaultModel(for: .openRouter), "anthropic/claude-sonnet-9")
+        XCTAssertEqual(ModelCatalog(defaults: defaults).defaultModel(for: .ollama), "llama3.2")
+
+        let settings = AppSettings(defaults: defaults)
+        settings.provider = .openRouter
+        XCTAssertTrue(settings.followsRecommendation)
+        settings.setModel("openai/gpt-6.2-sol", for: .openRouter)
+        XCTAssertFalse(settings.followsRecommendation)
+        XCTAssertEqual(settings.model(for: .openRouter), "openai/gpt-6.2-sol")
+    }
+
+    func testRejectsUnsupportedVersion() {
+        XCTAssertThrowsError(try RecommendationList.decode(Data(#"{"version":2,"note":"","providers":{}}"#.utf8)))
+    }
+
+    /// The published file is the bundled one, so this guards edits to it.
+    func testBundledFileIsValid() throws {
+        let list = RecommendationList.bundled
+        XCTAssertFalse(list.note.isEmpty)
+        for provider in [ProviderKind.openRouter, .openAI, .anthropic, .gemini] {
+            XCTAssertFalse(list.models(for: provider, in: []).isEmpty, provider.rawValue)
+        }
+        for (provider, picks) in list.providers {
+            XCTAssertNotNil(ProviderKind(rawValue: provider), provider)
+            for pick in picks {
+                let family = try Regex(pick.family)
+                XCTAssertNotNil(try family.wholeMatch(in: pick.fallback), pick.fallback)
+            }
+        }
+    }
+}
+
 final class DiffStatsTests: XCTestCase {
     func testCountsEditLocationsNotTokens() {
         let original = "hi all, the meeting have moved to friday"
