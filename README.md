@@ -1,80 +1,81 @@
-# Buff (working name)
+<p align="center">
+  <img src="docs/images/icon.png" width="128" alt="Buff’s icon: a pencil flexing its muscles">
+</p>
 
-Select text anywhere on macOS, press **Hyper + A** (⌃⌥⇧⌘A), review the AI rewrite in a floating panel, press **↩** to paste it back.
+<h1 align="center">Buff</h1>
 
-## Build & run
+<p align="center">
+  <b>Your words, in better shape.</b><br>
+  Select text in any Mac app, press a shortcut and get a better version to paste right back.
+</p>
 
-Requires Xcode 27+ and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
+<p align="center">
+  <a href="https://github.com/jannikf/Buff/releases/latest"><img src="https://img.shields.io/github/v/release/jannikf/Buff?label=download&color=2447e5" alt="Download the latest version"></a>
+  <img src="https://img.shields.io/badge/macOS-14%2B-555" alt="macOS 14 or later">
+  <img src="https://img.shields.io/badge/notarized%20by-Apple-2ea44f" alt="Notarized by Apple">
+</p>
 
-```sh
-make run       # generate project, build, launch from build/
-make install   # copy to ~/Applications and launch (keeps the Accessibility grant on one stable copy)
-make test      # unit tests
-```
+<p align="center">
+  <img src="docs/images/hero.png" width="820" alt="A hastily typed message, and the polished version in Buff’s panel">
+</p>
 
-On first launch, grant **Accessibility** access (System Settings → Privacy & Security → Accessibility). Then add your API key under Settings → Provider.
+## Why Buff
 
-## Panel shortcuts
+- **It works where you write.** Mail, Slack, Notes, your browser. There’s no copying back and forth to a chat window.
+- **You decide how much changes.** Just fix the typos, or let Buff rewrite the whole thing.
+- **It still sounds like you.** Keep your own tone, or make it more casual, professional or formal.
+- **It keeps your language.** Write in Danish and you get Danish back.
+- **Nothing changes until you say so.** You see the new text first, then paste it or close the panel.
 
-| Key | Action |
+## How it works
+
+1. **Select** some text.
+2. **Press** ⌃⌥⇧⌘A. You can pick a shortcut you like better in Settings.
+3. **Press ↩** to replace your text with the new version.
+
+Not quite right? Press **← →** to change more or less, **↑ ↓** for another tone, or **⌘R** to try again.
+
+## As little or as much as you like
+
+| | What Buff does |
 |---|---|
-| ↩ | Paste the rewrite into the original app |
-| esc | Cancel |
-| ← / → or 1–4 | Scope: Fix · Polish · Rewrite · Reimagine |
-| ↑ / ↓ | Tone: Casual · Natural · Professional · Formal |
-| ⌘R | Regenerate |
-| ⌘D | Highlight changes (word diff) |
-| ⌘C | Copy instead of pasting |
-| ⌘, | Settings |
+| **Fix** | Corrects spelling, grammar and punctuation. Your words stay. |
+| **Polish** | Smooths out awkward phrasing too. |
+| **Rewrite** | Reworks your sentences so they’re clear and flow well. |
+| **Reimagine** | Starts fresh with the same message, often shorter. |
 
-Results are cached per Scope × Tone combination while the panel is open, so flipping back is instant.
+Press **⌘D** to see exactly what changed:
 
-## Scope × Tone
+<p align="center">
+  <img src="docs/images/changes.png" width="820" alt="Corrections marked in the text: removed words in red, new words in green">
+</p>
 
-- **Scope** = how much may change. *Fix* (errors only) → *Polish* (phrasing, same structure) → *Rewrite* (restructure, same meaning) → *Reimagine* (free, tighter).
-- **Tone** = register. Ignored at *Fix*. *Natural* keeps the writer's tone.
-- Always answers in the input's language; text is treated as content, never as instructions.
-- **Presets** bundle a Scope × Tone with an optional global shortcut of their own.
-- **Custom instructions** are appended to every request. The Style tab shows the exact prompt.
+## Make it yours
 
-## Providers
+Choose your usual style, and add your own rules, such as “Use British spelling”. Save your favourites as presets and give each one its own shortcut.
 
-OpenRouter (default), OpenAI, Anthropic, Google Gemini, Ollama, LM Studio, or any OpenAI-compatible endpoint. Keys are stored in the Keychain. "Browse…" lists the provider's models; "Test Connection" runs a sample Fix.
+<p align="center">
+  <img src="docs/images/settings.png" width="820" alt="The Writing style settings, with scope, tone and custom instructions">
+</p>
 
-### Recommended models
+## Get started
 
-The picks in Settings come from `Buff/Resources/recommendations.json`. Each names a model family, and Buff shows the newest one on OpenRouter within the price limit. People who haven't chosen a model get the first pick.
+1. **[Download Buff](https://github.com/jannikf/Buff/releases/latest)**, open the `.dmg` file and drag Buff to Applications.
+2. **Open Buff** and allow **Accessibility** access when asked. Buff needs it to read the text you select and paste the new version.
+3. **Connect an AI service** in Settings → Provider. If you don’t have one, [OpenRouter](https://openrouter.ai/keys) is an easy start: create an account, add a little credit and paste your key into Buff.
 
-Installed copies read the file from `main`, so editing it there changes the picks without a release. The tests check that it's valid.
+Buff lives in the menu bar and tells you when there’s a new version.
 
-## Layout
+## Good to know
 
-```
-Buff/
-  App/          entry point, menu bar, hotkeys, BuffController (capture → panel → paste)
-  Models/       Scope, Tone, Preset, ProviderKind
-  Settings/     AppSettings (UserDefaults), Keychain
-  Providers/    LLMClient protocol, OpenAI-compatible + Anthropic streaming clients, SSE parsing
-  Prompting/    PromptBuilder, OutputCleaner, WordDiff
-  TextCapture/  selection reading (Accessibility, ⌘C fallback), paste-back, clipboard snapshot
-  UI/           Theme tokens, Panel (RewriteView), Settings
-BuffTests/   prompt, cleaner, diff, parsing and request-shape tests
-```
+**What does it cost?** You pay the AI service for what you use. With the recommended model, 1,000 typical rewrites cost roughly $3, or somewhat more if it thinks before it answers. The cheapest recommendations cost well under a dollar. Buff shows an estimate for each model.
 
-All visual decisions live in `UI/` (`Theme.swift` holds the tokens), so a redesign doesn't touch logic.
+**Where does my text go?** Straight to the AI service you chose. Buff sends only the text you ask it to rewrite and your writing rules. Buff has no account or tracking of its own, and your key is stored in the Mac’s Keychain.
 
-## How text capture works
+**Can I keep everything on my Mac?** Yes. Connect Buff to [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai) and your text never leaves your computer.
 
-1. Read `AXSelectedText` from the focused element (no clipboard involvement).
-2. If that's empty (common in browsers and Electron apps), wait for the hotkey modifiers to be released, send ⌘C, read the clipboard, then restore the previous clipboard contents.
-3. On paste: put the result on the clipboard (marked transient so clipboard managers skip it), reactivate the source app, send ⌘V, restore the clipboard after ~0.6 s.
+**Which AI services work?** OpenRouter, OpenAI, Anthropic, Google Gemini, Ollama, LM Studio and others that work the same way as OpenAI’s.
 
-Not sandboxed (Accessibility and synthetic key events aren't allowed in the App Store sandbox), so it's distributed directly. Local builds are signed with the Apple Development identity, releases with Developer ID and notarized.
+---
 
-## Releases
-
-Installed copies check for a new release once a day (`App/Updater.swift`) and only install one that is signed by the same team and notarized.
-
-Write `docs/release-notes/<version>.md`, push it to `main`, then **Actions → Release → Run workflow** with that version. The workflow tests Buff, signs it with a Developer ID, notarizes it with Apple and publishes a DMG and a zip as a GitHub Release. The secrets it needs are listed at the top of `.github/workflows/release.yml`.
-
-`scripts/release.sh <version>` makes the same files locally (`SKIP_NOTARIZE=1` to try it without Apple).
+Found a problem or have an idea? [Tell us here](https://github.com/jannikf/Buff/issues). Want to build Buff yourself? See the [developer guide](docs/development.md).
