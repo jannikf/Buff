@@ -56,7 +56,7 @@ final class RewriteSession: ObservableObject {
     var providerName: String { settings.provider.displayName }
 
     /// The shortcut that opened the panel, for the "no selection" hint.
-    var shortcutKeys: [String] { ["⌃", "⌥", "⇧", "⌘", "A"] }
+    var shortcutKeys: [String] { Hotkeys.mainKeys }
 
     var originalWordCount: Int { DiffStats.wordCount(original) }
 

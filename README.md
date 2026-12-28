@@ -30,7 +30,7 @@
 ## How it works
 
 1. **Select** some text.
-2. **Press** ⌃⌥⇧⌘A. You can pick a shortcut you like better in Settings.
+2. **Press** ⌃⌘B (⌃⌥⇧⌘A in version 0.1.0). You can pick another shortcut in Settings.
 3. **Press ↩** to replace your text with the new version.
 
 Not quite right? Press **← →** to change more or less, **↑ ↓** for another tone, or **⌘R** to try again.
