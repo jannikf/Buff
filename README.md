@@ -63,4 +63,10 @@ All visual decisions live in `UI/` (`Theme.swift` holds the tokens), so a redesi
 2. If that's empty (common in browsers and Electron apps), wait for the hotkey modifiers to be released, send ⌘C, read the clipboard, then restore the previous clipboard contents.
 3. On paste: put the result on the clipboard (marked transient so clipboard managers skip it), reactivate the source app, send ⌘V, restore the clipboard after ~0.6 s.
 
-Not sandboxed (Accessibility and synthetic key events aren't allowed in the App Store sandbox), so it's distributed directly. It's signed with the Apple Development identity for now; use Developer ID + notarization to distribute.
+Not sandboxed (Accessibility and synthetic key events aren't allowed in the App Store sandbox), so it's distributed directly. Local builds are signed with the Apple Development identity, releases with Developer ID and notarized.
+
+## Releases
+
+Write `docs/release-notes/<version>.md`, push it to `main`, then **Actions → Release → Run workflow** with that version. The workflow tests Buff, signs it with a Developer ID, notarizes it with Apple and publishes a DMG and a zip as a GitHub Release. The secrets it needs are listed at the top of `.github/workflows/release.yml`.
+
+`scripts/release.sh <version>` makes the same files locally (`SKIP_NOTARIZE=1` to try it without Apple).

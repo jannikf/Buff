@@ -1,0 +1,59 @@
+name: Build
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Toolchain
+        run: |
+          newest="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
+          brew install --quiet xcodegen
+
+      - name: Test
+        # No signing identity on the runner, so sign ad-hoc. The hardened runtime would then
+        # refuse to load the test bundle into the app.
+        run: make test SIGN="CODE_SIGN_IDENTITY=- ENABLE_HARDENED_RUNTIME=NO"
+
+      - name: Build Buff.app
+        # The same universal build as a release, signed ad-hoc.
+        run: make app
+
+      - name: Verify bundle
+        run: |
+          APP=build/Build/Products/Release/Buff.app
+          codesign --verify --strict --deep "$APP"
+          plutil -lint "$APP/Contents/Info.plist"
+          ARCHS="$(lipo -archs "$APP/Contents/MacOS/Buff")"
+          [[ "$ARCHS" == *arm64* && "$ARCHS" == *x86_64* ]] || { echo "::error::Not universal: $ARCHS"; exit 1; }
+
+      - name: Package
+        # ditto keeps the signature and permissions that a plain artifact upload would lose.
+        run: ditto -c -k --keepParent build/Build/Products/Release/Buff.app Buff.zip
+
+      - name: Upload Buff.app
+        # For trying a change out. Not notarized; the Release workflow makes the version for users.
+        uses: actions/upload-artifact@v7
+        with:
+          name: Buff
+          path: Buff.zip
+          if-no-files-found: error
+          retention-days: 14
