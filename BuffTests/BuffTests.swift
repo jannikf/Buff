@@ -222,6 +222,13 @@ final class HotkeyTests: XCTestCase {
 }
 
 final class UpdaterTests: XCTestCase {
+    /// Tests run in a debug build, which has to stay apart from an installed Buff.
+    func testDebugBuildIsASeparateApp() {
+        XCTAssertEqual(Updater.appName, "Buff Dev")
+        XCTAssertEqual(Bundle.main.bundleIdentifier, "dev.buff.Buff.debug")
+        XCTAssertEqual(Keychain.service, "dev.buff.Buff.debug.api-keys")
+    }
+
     func testComparesVersions() {
         XCTAssertTrue(Updater.isVersion("0.1.1", newerThan: "0.1.0"))
         XCTAssertTrue(Updater.isVersion("0.10", newerThan: "0.9.5"))

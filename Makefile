@@ -1,6 +1,8 @@
 APP      := Buff
 DERIVED  := build
-APP_PATH := $(DERIVED)/Build/Products/Debug/$(APP).app
+# Debug builds are a separate app (see project.yml), so these leave an installed Buff alone.
+DEV      := Buff Dev
+DEV_PATH := $(DERIVED)/Build/Products/Debug/$(DEV).app
 
 # Extra build settings, e.g. SIGN="CODE_SIGN_IDENTITY=-" where there is no certificate.
 SIGN     ?=
@@ -24,16 +26,16 @@ test: project
 		-derivedDataPath $(DERIVED) $(SIGN) test -quiet
 
 run: build
-	-pkill -x $(APP)
-	open $(APP_PATH)
+	-pkill -x "$(DEV)"
+	open "$(DEV_PATH)"
 
 # A stable location keeps the Accessibility permission attached to one copy of the app.
 install: build
-	-pkill -x $(APP)
-	rm -rf ~/Applications/$(APP).app
+	-pkill -x "$(DEV)"
+	rm -rf ~/Applications/"$(DEV).app"
 	mkdir -p ~/Applications
-	cp -R $(APP_PATH) ~/Applications/
-	open ~/Applications/$(APP).app
+	cp -R "$(DEV_PATH)" ~/Applications/
+	open ~/Applications/"$(DEV).app"
 
 # Universal Release build, as scripts/release.sh ships it. Notarization needs a secure
 # timestamp and no get-task-allow entitlement.

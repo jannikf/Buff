@@ -3,7 +3,8 @@ import Security
 
 /// Minimal generic-password wrapper. One item per provider.
 enum Keychain {
-    private static let service = "dev.buff.Buff.api-keys"
+    /// Follows the app's ID, so test builds ("Buff Dev") keep their own keys.
+    static let service = "\(Bundle.main.bundleIdentifier ?? "dev.buff.Buff").api-keys"
 
     static func read(_ account: String) -> String? {
         let query: [String: Any] = [

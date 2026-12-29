@@ -85,7 +85,7 @@ private struct MenuBarContent: View {
 
         Divider()
 
-        Button("Quit Buff") { NSApp.terminate(nil) }
+        Button("Quit \(Updater.appName)") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
     }
 }
