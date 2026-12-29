@@ -7,8 +7,21 @@ enum TextCapture {
     /// Marks our temporary clipboard writes so clipboard managers skip them (nspasteboard.org).
     private static let transientType = NSPasteboard.PasteboardType("org.nspasteboard.TransientType")
 
+    /// The text box in one of Buff's own windows that the selection came from, such as the welcome
+    /// guide. Buff can read and change that directly.
+    private static weak var ownTextView: NSTextView?
+
+    static func ownSelection(in window: NSWindow?) -> String? {
+        ownTextView = nil
+        // Not text fields, where a field editor could hold an API key.
+        guard let view = window?.firstResponder as? NSTextView, view.isEditable, !view.isFieldEditor else { return nil }
+        ownTextView = view
+        return (view.string as NSString).substring(with: view.selectedRange())
+    }
+
     /// Accessibility first (leaves the clipboard alone), then a simulated ⌘C.
     static func selectedText() async -> String? {
+        if let text = ownSelection(in: NSApp.isActive ? NSApp.keyWindow : nil) { return text }
         if let text = accessibilitySelection(), !text.isEmpty { return text }
         return await copySelection()
     }
@@ -52,6 +65,10 @@ enum TextCapture {
 
     /// Puts `text` on the clipboard, brings `app` back to the front and sends ⌘V.
     static func paste(_ text: String, into app: NSRunningApplication?, restoreClipboard: Bool) async {
+        if app == nil, let view = ownTextView {
+            view.insertText(text, replacementRange: view.selectedRange())
+            return
+        }
         let pasteboard = NSPasteboard.general
         let snapshot = restoreClipboard ? PasteboardSnapshot.take(pasteboard) : nil
 

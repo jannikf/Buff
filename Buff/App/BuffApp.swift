@@ -27,20 +27,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Hotkeys.registerAll()
         Updater.shared.start()
 
+        if CommandLine.arguments.contains("--dark") { NSApp.appearance = NSAppearance(named: .darkAqua) }
         if let i = CommandLine.arguments.firstIndex(of: "--settings") {
             let name = CommandLine.arguments.dropFirst(i + 1).first ?? "provider"
             let tabs: [String: SettingsTab] = ["general": .general, "provider": .provider, "style": .style, "presets": .presets]
             SettingsWindowController.shared.show(tab: tabs[name] ?? .provider)
             return
         }
-        if CommandLine.arguments.contains("--dark") { NSApp.appearance = NSAppearance(named: .darkAqua) }
         if let i = CommandLine.arguments.firstIndex(of: "--demo-panel") {
             let next = CommandLine.arguments.dropFirst(i + 1).first
             BuffController.shared.showDemo(next.map { $0.hasPrefix("-") ? "default" : $0 } ?? "default")
             return
         }
 
-        if !Permissions.isTrusted {
+        if let i = CommandLine.arguments.firstIndex(of: "--welcome") {
+            let step = CommandLine.arguments.dropFirst(i + 1).first.flatMap { Int($0) }.flatMap(WelcomeGuide.Step.init)
+            WelcomeWindowController.shared.show(step: step ?? .welcome)
+            return
+        }
+
+        if let step = WelcomeWindowController.shared.guide.stepAtLaunch(
+            trusted: Permissions.isTrusted, configured: settings.configurationProblem == nil
+        ) {
+            WelcomeWindowController.shared.show(step: step)
+        } else if !Permissions.isTrusted {
             SettingsWindowController.shared.show(tab: .general)
         } else if settings.configurationProblem != nil {
             SettingsWindowController.shared.show(tab: .provider)
@@ -79,6 +89,7 @@ private struct MenuBarContent: View {
         }
         Button("Settings…", systemImage: "gearshape") { SettingsWindowController.shared.show() }
             .keyboardShortcut(",")
+        Button("Welcome Guide…", systemImage: "hand.wave") { WelcomeWindowController.shared.show(step: .welcome) }
         Button("Check for Updates…", systemImage: "arrow.triangle.2.circlepath") {
             Updater.shared.check(userInitiated: true)
         }

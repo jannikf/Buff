@@ -12,7 +12,7 @@ make test      # unit tests
 
 These build **Buff Dev**, a separate app with its own settings, API keys and Accessibility access, so it can run next to an installed Buff. It doesn't update itself. If both use the same shortcut, change one of them in Settings.
 
-On first launch, grant **Accessibility** access (System Settings → Privacy & Security → Accessibility). Then add your API key under Settings → Provider.
+On first launch, the welcome guide (`UI/Welcome/`) asks for Accessibility access and an API key, and lets you try a rewrite. Open it at a step with `--args --welcome <0–3>`, and add `--dark` for dark mode.
 
 Providers: OpenRouter, OpenAI, Anthropic, Google Gemini, Ollama, LM Studio and any OpenAI-compatible endpoint. Text to rewrite is treated as content, never as instructions. Results are cached per scope and tone while the panel is open.
 
