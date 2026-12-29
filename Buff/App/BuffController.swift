@@ -16,6 +16,10 @@ final class BuffController {
             if delay > 0 { try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) }
 
             guard Permissions.isTrusted else {
+                if WelcomeWindowController.shared.isVisible {
+                    WelcomeWindowController.shared.show(step: .access)
+                    return
+                }
                 Permissions.prompt()
                 SettingsWindowController.shared.show(tab: .general)
                 return
@@ -86,6 +90,7 @@ final class BuffController {
     func accept(_ session: RewriteSession) {
         guard let text = session.finalText else { return }
         PanelController.shared.close("accept")
+        WelcomeWindowController.shared.guide.hasRewritten = true
         let restore = settings.restoreClipboard
         Task { await TextCapture.paste(text, into: session.sourceApp, restoreClipboard: restore) }
     }

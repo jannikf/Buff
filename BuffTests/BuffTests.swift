@@ -221,6 +221,64 @@ final class HotkeyTests: XCTestCase {
     }
 }
 
+final class WelcomeTests: XCTestCase {
+    private func step(finished: Bool = false, saved: WelcomeGuide.Step?, trusted: Bool, configured: Bool) -> WelcomeGuide.Step? {
+        WelcomeGuide.stepAtLaunch(finished: finished, saved: saved, trusted: trusted, configured: configured)
+    }
+
+    func testNewUsersStartAtTheBeginning() {
+        XCTAssertEqual(step(saved: nil, trusted: false, configured: false), .welcome)
+        XCTAssertEqual(step(saved: nil, trusted: true, configured: false), .welcome)
+    }
+
+    func testNotShownToPeopleWhoAreSetUpOrFinished() {
+        XCTAssertNil(step(saved: nil, trusted: true, configured: true))
+        XCTAssertNil(step(finished: true, saved: .tryIt, trusted: false, configured: false))
+    }
+
+    func testContinuesWithWhatIsMissingAfterARestart() {
+        XCTAssertEqual(step(saved: .access, trusted: false, configured: false), .access)
+        XCTAssertEqual(step(saved: .access, trusted: true, configured: false), .provider)
+        XCTAssertEqual(step(saved: .tryIt, trusted: true, configured: false), .provider)
+        XCTAssertEqual(step(saved: .provider, trusted: true, configured: true), .tryIt)
+    }
+
+    @MainActor
+    func testProgressIsSaved() throws {
+        let name = "WelcomeTests"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.removePersistentDomain(forName: name)
+        WelcomeGuide(defaults: defaults).step = .access
+        XCTAssertEqual(WelcomeGuide(defaults: defaults).stepAtLaunch(trusted: true, configured: false), .provider)
+        WelcomeGuide(defaults: defaults).finish()
+        XCTAssertNil(WelcomeGuide(defaults: defaults).stepAtLaunch(trusted: true, configured: false))
+    }
+
+    @MainActor
+    func testRewritesTextInBuffsOwnWindow() async {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 100), styleMask: .titled, backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        let view = NSTextView(frame: NSRect(x: 0, y: 0, width: 300, height: 100))
+        window.contentView = view
+        view.string = "keep this bad text"
+        window.makeFirstResponder(view)
+        view.setSelectedRange(NSRange(location: 10, length: 8))
+        XCTAssertEqual(TextCapture.ownSelection(in: window), "bad text")
+        let clipboard = NSPasteboard.general.changeCount
+        await TextCapture.paste("good text", into: nil, restoreClipboard: true)
+        XCTAssertEqual(view.string, "keep this good text")
+        XCTAssertEqual(NSPasteboard.general.changeCount, clipboard)
+    }
+
+    /// People paste their API key with ⌘V, which needs an Edit menu even without a Dock icon.
+    @MainActor
+    func testPasteShortcutExists() {
+        func items(_ menu: NSMenu?) -> [NSMenuItem] { (menu?.items ?? []).flatMap { [$0] + items($0.submenu) } }
+        XCTAssertTrue(items(NSApp.mainMenu).contains { $0.keyEquivalent == "v" && $0.action == #selector(NSText.paste(_:)) })
+    }
+}
+
 final class UpdaterTests: XCTestCase {
     /// Tests run in a debug build, which has to stay apart from an installed Buff.
     func testDebugBuildIsASeparateApp() {

@@ -5,11 +5,7 @@ struct ProviderSettings: View {
     @ObservedObject private var catalog = ModelCatalog.shared
     @State private var apiKey = ""
     @State private var browsing = false
-    @State private var testState: TestState = .idle
-
-    enum TestState: Equatable {
-        case idle, running, success(String), failure(String)
-    }
+    @StateObject private var connection = ConnectionTest()
 
     private var provider: ProviderKind { settings.provider }
     private var isLocal: Bool { provider == .ollama || provider == .lmStudio }
@@ -26,7 +22,7 @@ struct ProviderSettings: View {
         .task { await catalog.refreshIfNeeded() }
         .onChange(of: settings.provider) { _, new in
             apiKey = settings.apiKey(for: new)
-            testState = .idle
+            connection.reset()
         }
         .sheet(isPresented: $browsing) {
             ModelBrowser(provider: provider) { settings.setModel($0, for: provider) }
@@ -106,13 +102,13 @@ struct ProviderSettings: View {
     private var testSection: some View {
         Section {
             HStack {
-                Button("Test Connection") { Task { await test() } }
+                Button("Test Connection") { connection.run(settings) }
                     .buttonStyle(AccentButtonStyle())
-                    .disabled(testState == .running)
-                if testState == .running { ProgressView().controlSize(.small) }
+                    .disabled(connection.state == .running)
+                if connection.state == .running { ProgressView().controlSize(.small) }
                 Spacer()
             }
-            switch testState {
+            switch connection.state {
             case .success(let text):
                 Label(text, systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                     .textSelection(.enabled)
@@ -132,23 +128,6 @@ struct ProviderSettings: View {
         if let info = catalog.info(for: model, provider: provider) { return PriceFormat.summary(info) }
         if catalog.isLoading { return "Loading prices…" }
         return "No price found for this model."
-    }
-
-    private func test() async {
-        testState = .running
-        let sample = "i has went to the store yesterday and buyed three apple"
-        let request = PromptBuilder.request(text: sample, scope: .fix, tone: .natural, customInstructions: "")
-        let started = Date()
-        do {
-            var reply = ""
-            for try await delta in settings.makeClient().stream(request) { reply += delta }
-            let cleaned = OutputCleaner.clean(reply, original: sample)
-            guard !cleaned.isEmpty else { throw LLMError.emptyResponse }
-            let seconds = String(format: "%.1f", Date().timeIntervalSince(started))
-            testState = .success("“\(cleaned)” (\(seconds)s)")
-        } catch {
-            testState = .failure(error.localizedDescription)
-        }
     }
 }
 

@@ -30,7 +30,7 @@
 ## How it works
 
 1. **Select** some text.
-2. **Press** ⌃⌘B (⌃⌥⇧⌘A in version 0.1.0). You can pick another shortcut in Settings.
+2. **Press** ⌃⌘B. You can pick another shortcut in Settings.
 3. **Press ↩** to replace your text with the new version.
 
 Not quite right? Press **← →** to change more or less, **↑ ↓** for another tone, or **⌘R** to try again.
@@ -61,8 +61,8 @@ Choose your usual style, and add your own rules, such as “Use British spelling
 ## Get started
 
 1. **[Download Buff](https://github.com/jannikf/Buff/releases/latest)**, open the `.dmg` file and drag Buff to Applications.
-2. **Open Buff** and allow **Accessibility** access when asked. Buff needs it to read the text you select and paste the new version.
-3. **Connect an AI service** in Settings → Provider. If you don’t have one, [OpenRouter](https://openrouter.ai/keys) is an easy start: create an account, add a little credit and paste your key into Buff.
+2. **Open Buff.** A short guide helps you allow **Accessibility** access, which Buff needs to read the text you select and paste the new version.
+3. **Connect an AI service** in the guide, or later in Settings → Provider. If you don’t have one, [OpenRouter](https://openrouter.ai/keys) is an easy start: create an account, add a little credit and paste your key into Buff.
 
 Buff lives in the menu bar and tells you when there’s a new version.
 
