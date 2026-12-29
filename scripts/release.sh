@@ -41,6 +41,9 @@ mkdir -p "$DIST"
 make app IDENTITY="$IDENTITY" VERSION="$VERSION"
 codesign --verify --strict --deep --verbose=2 "$APP"
 BUILT="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
+ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")"
+# Installed copies only accept an update with this ID.
+[ "$ID" = "dev.buff.Buff" ] || { echo "Built $ID, expected dev.buff.Buff" >&2; exit 1; }
 [ "$BUILT" = "$VERSION" ] || { echo "Built version $BUILT, expected $VERSION" >&2; exit 1; }
 
 # 2. Disk image with a drag-to-Applications link. packaging/DS_Store holds the window's size, icon

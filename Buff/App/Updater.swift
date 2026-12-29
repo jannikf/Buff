@@ -48,6 +48,8 @@ final class Updater {
     private var timer: Timer?
     private let defaults = UserDefaults.standard
 
+    /// "Buff", or "Buff Dev" for a test build.
+    nonisolated static var appName: String { Bundle.main.infoDictionary?["CFBundleName"] as? String ?? "Buff" }
     var currentVersion: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
 
     // MARK: Scheduling
@@ -74,6 +76,13 @@ final class Updater {
     func check(userInitiated: Bool) {
         guard !isBusy else { return }
         isBusy = true
+        #if DEBUG
+        // An update would put the released Buff in this copy's place.
+        Task {
+            defer { isBusy = false }
+            await showAlert("Buff Dev doesn’t update itself", "This is a test build. Build it again to get the latest changes.")
+        }
+        #else
         Task {
             defer { isBusy = false }
             // Once someone has asked for a check or an install, they hear about what goes wrong.
@@ -104,6 +113,7 @@ final class Updater {
                 if reportsErrors { await showAlert("Couldn’t update Buff", error.localizedDescription) }
             }
         }
+        #endif
     }
 
     private func fetchLatestRelease() async throws -> Release {

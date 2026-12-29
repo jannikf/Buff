@@ -72,7 +72,8 @@ private struct SettingsSidebar: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
                 BuffMark(size: 52)
-                Text("Buff").font(.system(size: 24, weight: .heavy, design: .rounded))
+                Text(Updater.appName).font(.system(size: 24, weight: .heavy, design: .rounded))
+                    .lineLimit(1).minimumScaleFactor(0.6)
             }
             .padding(.bottom, 16)
             ForEach(SettingsTab.allCases, id: \.self) { tab in
